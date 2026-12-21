@@ -1545,6 +1545,8 @@
         bossActive: null,
         brandoSpawned: false,
         endless: false,
+        endlessStart: 0,
+        endlessLevel: 0,
         shake: 0,
         hitstop: 0,
         camX: WORLD_W / 2,
@@ -1607,6 +1609,8 @@
           bossReport: initBossReport(),
           brandoSpawned: true,
           endless: false,
+          endlessStart: 0,
+          endlessLevel: 0,
           shake: 0, hitstop: 0,
           camX: player.x, camY: player.y,
           zaylie: { active: false, x: WORLD_W / 2 + 220, y: WORLD_H / 2 - 140, timer: 0, nextSpawn: 28, stock: [], rerollCost: 25 }
@@ -2085,11 +2089,15 @@
         const dist = Math.max(W, H) * 0.58 + 70;
         const x = forcePos ? forcePos.x : Math.max(50, Math.min(WORLD_W - 50, player.x + Math.cos(ang) * dist));
         const y = forcePos ? forcePos.y : Math.max(50, Math.min(WORLD_H - 50, player.y + Math.sin(ang) * dist));
-        const scale = 1 + (state.wave - 1) * 0.14;
+        const endlessMin = state.endless ? Math.max(0, (state.time - state.endlessStart) / 60) : 0;
+        const hpScale = (1 + (state.wave - 1) * 0.14) * Math.pow(1.42, endlessMin);
+        const dmgScale = (1 + (state.wave - 1) * 0.08) * Math.pow(1.26, endlessMin);
+        const spdScale = state.endless ? Math.min(2.4, 1 + endlessMin * 0.18) : 1;
         enemies.push({
           id: nextEnemyId++, type: typeKey, ...def, x, y,
-          hp: Math.round(def.hp * scale), maxHp: Math.round(def.hp * scale),
-          dmg: Math.round(def.dmg * (1 + (state.wave - 1) * 0.08)),
+          speed: def.speed * spdScale,
+          hp: Math.round(def.hp * hpScale), maxHp: Math.round(def.hp * hpScale),
+          dmg: Math.round(def.dmg * dmgScale),
           kx: 0, ky: 0, flash: 0, orbitCd: 0, slowTimer: 0,
           shootTimer: 1.5 + Math.random() * 1.4, wobble: Math.random() * Math.PI * 2
         });
@@ -2313,11 +2321,23 @@
         state.camX += (player.x - state.camX) * Math.min(1, dt * 8.5);
         state.camY += (player.y - state.camY) * Math.min(1, dt * 8.5);
 
-        // Customer spawning
+        // Customer spawning (ramps infinitely harder in Endless Shift!)
+        const endlessMin = state.endless ? Math.max(0, (state.time - state.endlessStart) / 60) : 0;
+        if (state.endless) {
+          const newEL = Math.floor(endlessMin * 2) + 1;
+          if (newEL > state.endlessLevel) {
+            state.endlessLevel = newEL;
+            showToast(`🔥 Endless Tier ${state.endlessLevel} — Swarm intensifying!`);
+          }
+        }
         state.spawnTimer -= dt;
-        const maxEnemies = Math.min(95, 22 + state.wave * 8);
+        const maxEnemies = state.endless
+          ? Math.min(260, 95 + Math.floor(endlessMin * 36))
+          : Math.min(95, 22 + state.wave * 8);
         if (state.spawnTimer <= 0 && enemies.length < maxEnemies) {
-          state.spawnTimer = Math.max(0.28, 1.05 - state.wave * 0.08);
+          state.spawnTimer = state.endless
+            ? Math.max(0.06, 0.28 * Math.pow(0.76, endlessMin))
+            : Math.max(0.28, 1.05 - state.wave * 0.08);
           const roll = Math.random();
           let type = 'squinter';
           if (state.wave >= 3 && roll > 0.85) type = 'junkie';
@@ -2335,10 +2355,16 @@
             state.bossIndex++;
             state.nextBossTime = state.time + 52;
           } else if (state.endless) {
+            const eMin = Math.max(0, (state.time - state.endlessStart) / 60);
             const loopDef = { ...BOSS_DEFS[Math.floor(Math.random() * BOSS_DEFS.length)] };
-            loopDef.hp = Math.round(loopDef.hp * (1.25 + state.wave * 0.1));
+            const mult = Math.pow(1.6, eMin) * (1.3 + state.wave * 0.08);
+            loopDef.hp = Math.round(loopDef.hp * mult);
+            loopDef.dmg = Math.round(loopDef.dmg * Math.pow(1.24, eMin));
+            loopDef.speed = loopDef.speed * Math.min(2.1, 1 + eMin * 0.15);
+            loopDef.name = `♾ T${state.endlessLevel} • ${loopDef.bossType === 'shayla' ? 'SHAYLA' : loopDef.name.replace(/^\d+\/5 • /, '')}`;
+            loopDef.revealed = true;
             spawnBoss(loopDef);
-            state.nextBossTime = state.time + 50;
+            state.nextBossTime = state.time + Math.max(16, 40 - eMin * 5);
           }
         }
 
@@ -2610,7 +2636,7 @@
         const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
         document.getElementById('timer-text').textContent = `${mins}:${secs}`;
         document.getElementById('wave-text').textContent = `W${state.wave}`;
-        document.getElementById('boss-prog-text').textContent = `B${Math.min(5, state.bossIndex)}/5`;
+        document.getElementById('boss-prog-text').textContent = state.endless ? `♾T${state.endlessLevel}` : `B${Math.min(5, state.bossIndex)}/5`;
         document.getElementById('kills-text').textContent = state.kills;
         document.getElementById('coin-text').textContent = state.coins;
         document.getElementById('bonk-cd').style.transform = `scaleY(${player.z > 0 ? 0 : (player.bonkCd > 0 ? Math.min(1, player.bonkCd / player.bonkMaxCd) : 0)})`;
@@ -3379,7 +3405,14 @@
       document.getElementById('restart-pause-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
       document.getElementById('vic-restart-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
       document.getElementById('endless-btn').addEventListener('click', () => {
-        unlockAudio(); state.endless = true; state.nextBossTime = state.time + 45; hideAllModals(); state.mode = 'playing'; showToast('♾ Endless Shift activated!');
+        unlockAudio();
+        state.endless = true;
+        state.endlessStart = state.time;
+        state.endlessLevel = 1;
+        state.nextBossTime = state.time + 32;
+        hideAllModals();
+        state.mode = 'playing';
+        showToast('♾ Endless Shift! Enemies & bosses now scale infinitely!');
       });
 
       let lastTs = 0, rafId = null;
