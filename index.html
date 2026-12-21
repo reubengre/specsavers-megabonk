@@ -996,7 +996,14 @@
           <button class="primary-btn small green" id="close-sb-btn" type="button">Close</button>
         </div>
         <div id="standalone-sb-list"></div>
-        <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Saved locally on this device/browser.</div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
+          <button class="primary-btn small green" id="export-json-btn" type="button">⬇️ Export scores.json</button>
+          <label class="primary-btn small" style="cursor:pointer; background:rgba(0,104,55,0.12); color:#006837; border-color:#006837;">
+            ⬆️ Import JSON
+            <input id="import-json-input" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+        <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Loads shared <code>scores.json</code> from the repo + your local scores. Export & commit <code>scores.json</code> to share updates with everyone.</div>
       </div>
     </div>
 
@@ -1337,12 +1344,59 @@
         return state.kills * 10 + defeated * 500 + player.level * 100 + state.coins * 2 + (isVictory ? 2500 : 0);
       }
 
-      function getScores() {
+      let sharedScores = [];
+
+      function getLocalScores() {
         try {
           const raw = localStorage.getItem(SCORE_KEY);
           const arr = raw ? JSON.parse(raw) : [];
           return Array.isArray(arr) ? arr : [];
         } catch (e) { return []; }
+      }
+
+      function getScores() {
+        const merged = [...sharedScores, ...getLocalScores()];
+        const seen = new Set();
+        const out = [];
+        for (const r of merged) {
+          if (!r || typeof r.score !== 'number') continue;
+          const key = `${r.name}|${r.score}|${r.bosses || ''}|${r.lvl || ''}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push(r);
+        }
+        out.sort((a, b) => b.score - a.score);
+        return out.slice(0, 12);
+      }
+
+      async function loadSharedScores() {
+        try {
+          const resp = await fetch('./scores.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const arr = Array.isArray(data) ? data : (Array.isArray(data.scores) ? data.scores : []);
+          sharedScores = arr;
+          renderScoreboardInto('standalone-sb-list');
+          renderScoreboardInto('go-sb-list');
+          renderScoreboardInto('vic-sb-list');
+        } catch (e) {}
+      }
+
+      function exportScoresJson() {
+        const payload = {
+          updated: new Date().toISOString().slice(0, 10),
+          scores: getScores()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'scores.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('⬇️ Downloaded scores.json!');
       }
 
       function saveHighScore(name, isVictory) {
@@ -1357,10 +1411,10 @@
           kills: state.kills,
           date: new Date().toLocaleDateString()
         };
-        const list = getScores();
+        const list = getLocalScores();
         list.push(entry);
         list.sort((a, b) => b.score - a.score);
-        try { localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+        try { localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
       }
 
       function renderScoreboardInto(elId) {
@@ -3295,6 +3349,26 @@
       document.getElementById('close-sb-btn').addEventListener('click', () => {
         document.getElementById('scoreboard-modal').classList.remove('active');
       });
+      document.getElementById('export-json-btn').addEventListener('click', exportScoresJson);
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || '{}'));
+            const arr = Array.isArray(data) ? data : (Array.isArray(data.scores) ? data.scores : []);
+            sharedScores = [...sharedScores, ...arr];
+            try { localStorage.setItem(SCORE_KEY, JSON.stringify(getScores())); } catch (err) {}
+            renderScoreboardInto('standalone-sb-list');
+            showToast(`⬆️ Imported ${arr.length} score(s)!`);
+          } catch (err) {
+            showToast('Invalid JSON file');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
       document.getElementById('go-save-score-btn').addEventListener('click', () => {
         const name = document.getElementById('go-name-input').value;
         saveHighScore(name, false);
@@ -3337,6 +3411,7 @@
         if (rafId) cancelAnimationFrame(rafId);
         player.x = WORLD_W / 2; player.y = WORLD_H / 2; player.z = 0; player.r = 18; player.facing = 1; player.weapons = { sunnies: 1 }; player.orbitAngle = 0; player.walkPhase = 0;
         refreshContinueButton();
+        loadSharedScores();
         lastTs = 0;
         rafId = requestAnimationFrame(loop);
       };
