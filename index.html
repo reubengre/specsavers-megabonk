@@ -1173,8 +1173,8 @@
       // ============================
       // WORLD, OBSTACLES & DATA
       // ============================
-      const WORLD_W = 2600;
-      const WORLD_H = 1760;
+      const WORLD_W = 1640;
+      const WORLD_H = 1110;
 
       const WEAPON_DEFS = {
         sunnies: { id: 'sunnies', name: 'Sunnies', icon: '🕶️', desc: 'Polarized Aviator shades that boomerang out & back.' },
@@ -1281,37 +1281,34 @@
         }
       ];
 
-      // Authentic Specsavers Store Floorplan Obstacles (wide open walkways, jumpable when z > 28!)
+      // Compact Specsavers Store Floorplan Obstacles (60% smaller floor, all rooms & furniture!)
       const obstacles = [
-        // OPTOM ROOMS (Top Row — Exam chairs & phoropter units inside open-door rooms)
-        { kind: 'optom_chair', x: 320, y: 240, r: 30, label: 'OPTOM 1' },
-        { kind: 'optom_chair', x: 820, y: 240, r: 30, label: 'OPTOM 2' },
-        { kind: 'optom_chair', x: 1320, y: 240, r: 30, label: 'OPTOM 3' },
+        // OPTOM ROOMS (Top Wing — Exam chair + slit lamp desk inside each open room)
+        { kind: 'optom_chair', x: 195, y: 155, r: 24, label: 'OPTOM 1' },
+        { kind: 'optom_chair', x: 545, y: 155, r: 24, label: 'OPTOM 2' },
+        { kind: 'optom_chair', x: 895, y: 155, r: 24, label: 'OPTOM 3' },
 
-        // STAFF ROOM (Top Right — Kitchenette counter & break table)
-        { kind: 'staff_counter', x: 2140, y: 150, w: 300, h: 48, label: 'STAFF KITCHEN ☕' },
-        { kind: 'staff_table', x: 2100, y: 360, r: 44, label: 'BREAK TABLE' },
-        { kind: 'sofa', x: 2380, y: 360, w: 58, h: 140, label: 'LOUNGE' },
+        // STAFF ROOM (Top Right — Kitchen counter, fridge, break table, lounge sofa)
+        { kind: 'staff_counter', x: 1345, y: 92, w: 220, h: 40, label: '☕ KITCHEN & FRIDGE' },
+        { kind: 'staff_table', x: 1270, y: 218, r: 30, label: 'BREAK' },
+        { kind: 'sofa', x: 1515, y: 218, w: 46, h: 104, label: 'LOUNGE' },
 
-        // PRE-TEST ROOMS (Left Wing — Autorefractor & Tonometry desks)
-        { kind: 'kiosk', x: 230, y: 740, r: 38, label: 'PRE-TEST 1' },
-        { kind: 'kiosk', x: 230, y: 1020, r: 38, label: 'PRE-TEST 2' },
-        { kind: 'kiosk', x: 230, y: 1300, r: 38, label: 'VISUAL FIELD' },
+        // PRE-TEST ROOMS (Left Wing — Autorefractor, Tonometry & Visual Field)
+        { kind: 'kiosk', x: 155, y: 455, r: 30, label: 'AUTO-REF' },
+        { kind: 'kiosk', x: 155, y: 695, r: 30, label: 'PUFF TEST' },
+        { kind: 'kiosk', x: 155, y: 935, r: 30, label: 'VIS FIELD' },
 
-        // MAIN RETAIL SHOWROOM — Frame Display Racks (spacious aisles!)
-        { kind: 'rack', x: 760, y: 720, w: 195, h: 48, label: 'DESIGNER FRAMES' },
-        { kind: 'rack', x: 1180, y: 720, w: 195, h: 48, label: '2 FOR 1 WALL' },
-        { kind: 'rack', x: 1600, y: 720, w: 195, h: 48, label: 'SUNNIES $199' },
-        { kind: 'rack', x: 760, y: 1020, w: 195, h: 48, label: 'TITANIUM LINE' },
-        { kind: 'rack', x: 1600, y: 1020, w: 195, h: 48, label: 'KIDS & TEENS' },
+        // MAIN SHOWROOM — 4 Frame Display Racks + Contact Lens Tower
+        { kind: 'rack', x: 530, y: 470, w: 155, h: 40, label: 'DESIGNER' },
+        { kind: 'rack', x: 1120, y: 470, w: 155, h: 40, label: '2 FOR 1' },
+        { kind: 'rack', x: 530, y: 690, w: 155, h: 40, label: 'SUNNIES' },
+        { kind: 'rack', x: 1120, y: 690, w: 155, h: 40, label: 'TITANIUM' },
+        { kind: 'tower', x: 825, y: 580, r: 32 },
 
-        // Contact Lens Display Tower in center plaza
-        { kind: 'tower', x: 1180, y: 1020, r: 42 },
-
-        // DISPENSE DESKS & HICAPS TERMINALS (Lower-right & Lower-left near entrance!)
-        { kind: 'dispense', x: 760, y: 1400, w: 220, h: 62, label: 'DISPENSE DESK 1' },
-        { kind: 'dispense', x: 1620, y: 1400, w: 220, h: 62, label: 'DISPENSE DESK 2' },
-        { kind: 'dispense', x: 2180, y: 1100, w: 200, h: 60, label: 'HICAPS & PICKUP' }
+        // DISPENSE DESKS & HICAPS TERMINALS (Bottom Wing)
+        { kind: 'dispense', x: 590, y: 925, w: 190, h: 52, label: 'DISPENSE 1' },
+        { kind: 'dispense', x: 1220, y: 925, w: 190, h: 52, label: 'DISPENSE 2' },
+        { kind: 'dispense', x: 1475, y: 690, w: 145, h: 50, label: 'HICAPS PAY' }
       ];
 
       // ============================
@@ -1568,7 +1565,7 @@
 
       function resetGame(keepSave = false) {
         player = {
-          x: WORLD_W / 2, y: WORLD_H / 2,
+          x: 825, y: 405,
           vx: 0, vy: 0, z: 0, vz: 0, facing: 1, r: 18,
           hp: 100, maxHp: 100,
           xp: 0, nextXp: 38, level: 1,
@@ -2105,7 +2102,7 @@
 
       function spawnBoss(bossDef) {
         const ang = Math.random() * Math.PI * 2;
-        const dist = 360;
+        const dist = 260;
         const x = Math.max(120, Math.min(WORLD_W - 120, player.x + Math.cos(ang) * dist));
         const y = Math.max(120, Math.min(WORLD_H - 120, player.y + Math.sin(ang) * dist));
         const en = {
@@ -2204,7 +2201,7 @@
 
       function spawnZaylie(nearPlayer = false) {
         const ang = Math.random() * Math.PI * 2;
-        const dist = nearPlayer ? 170 : 280;
+        const dist = nearPlayer ? 130 : 200;
         state.zaylie.x = Math.max(140, Math.min(WORLD_W - 140, player.x + Math.cos(ang) * dist));
         state.zaylie.y = Math.max(140, Math.min(WORLD_H - 140, player.y + Math.sin(ang) * dist));
         state.zaylie.active = true;
@@ -2750,11 +2747,21 @@
           // Monitor left
           ctx.fillStyle = '#37474f'; ctx.fillRect(ob.x - hw + 18, ob.y + 8, 28, 13);
         } else if (ob.kind === 'optom_chair') {
+          // Swinging phoropter arm tool beside chair
+          ctx.strokeStyle = '#37474f'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(ob.x + 18, ob.y - 16); ctx.lineTo(ob.x + 36, ob.y - 4); ctx.stroke();
+          ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.arc(ob.x + 38, ob.y - 2, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.arc(ob.x + 36, ob.y - 2, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ob.x + 41, ob.y - 2, 3, 0, Math.PI * 2); ctx.fill();
+          // Rolling optometrist stool
+          ctx.fillStyle = '#455a64'; ctx.beginPath(); ctx.arc(ob.x - 36, ob.y + 12, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 2; ctx.stroke();
+          // Exam chair
           ctx.fillStyle = 'rgba(0,40,20,0.18)';
-          ctx.beginPath(); ctx.ellipse(ob.x + 4, ob.y + 7, ob.r, ob.r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#00838f'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(ob.x + 3, ob.y + 6, ob.r, ob.r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#00838f'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#e0f7fa'; ctx.beginPath(); ctx.arc(ob.x, ob.y - 4, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e0f7fa'; ctx.beginPath(); ctx.arc(ob.x, ob.y - 4, 10, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#004d40'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(ob.label, ob.x, ob.y + ob.r + 12);
         } else if (ob.kind === 'staff_counter') {
@@ -2763,15 +2770,27 @@
           ctx.beginPath(); ctx.roundRect(ob.x - hw + 5, ob.y - hh + 6, ob.w, ob.h, 8); ctx.fill();
           ctx.fillStyle = '#8d6e63'; ctx.strokeStyle = '#4e342e'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 8); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
+          // Espresso machine & mini microwave props
+          ctx.fillStyle = '#263238'; ctx.fillRect(ob.x - hw + 12, ob.y - 11, 24, 22);
+          ctx.fillStyle = '#ff7043'; ctx.fillRect(ob.x - hw + 16, ob.y - 7, 6, 6);
+          ctx.fillStyle = '#eceff1'; ctx.fillRect(ob.x + hw - 38, ob.y - 13, 28, 26);
+          ctx.fillStyle = '#cfd8dc'; ctx.fillRect(ob.x + hw - 34, ob.y - 9, 20, 18);
+          ctx.fillStyle = '#fff'; ctx.font = '900 9px Inter, sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(ob.label, ob.x, ob.y + 4);
         } else if (ob.kind === 'staff_table') {
+          // 2 small chairs beside table
+          ctx.fillStyle = '#6d4c41';
+          ctx.beginPath(); ctx.arc(ob.x - ob.r - 10, ob.y, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ob.x + ob.r + 10, ob.y, 9, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = 'rgba(60,40,20,0.16)';
-          ctx.beginPath(); ctx.ellipse(ob.x + 5, ob.y + 7, ob.r, ob.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(ob.x + 4, ob.y + 6, ob.r, ob.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 3.5;
           ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#5d4037'; ctx.font = '900 9px Inter, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('☕ BREAK', ob.x, ob.y + 3);
+          // Coffee mugs
+          ctx.fillStyle = '#006837'; ctx.beginPath(); ctx.arc(ob.x - 10, ob.y - 8, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.arc(ob.x + 12, ob.y + 6, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#5d4037'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(ob.label || 'BREAK', ob.x, ob.y + 3);
         } else if (ob.kind === 'sofa') {
           const hw = ob.w / 2, hh = ob.h / 2;
           ctx.fillStyle = 'rgba(0,40,20,0.18)';
@@ -2973,8 +2992,8 @@
         const offsetY = Math.round(H / 2 - state.camY + sy);
         ctx.translate(offsetX, offsetY);
 
-        // Main Showroom Retail Floor (polished cream & mint tiles)
-        const tile = 96;
+        // 0. MAIN SHOWROOM RETAIL FLOOR (bright white/mint checkerboard marble)
+        const tile = 72;
         const startX = Math.max(0, Math.floor((state.camX - W / 2) / tile) * tile);
         const startY = Math.max(0, Math.floor((state.camY - H / 2) / tile) * tile);
         const endX = Math.min(WORLD_W, state.camX + W / 2 + tile);
@@ -2982,92 +3001,115 @@
         for (let y = startY; y < endY; y += tile) {
           for (let x = startX; x < endX; x += tile) {
             const alt = ((x / tile) + (y / tile)) % 2 === 0;
-            ctx.fillStyle = alt ? '#f5fbf7' : '#e6f3eb';
+            ctx.fillStyle = alt ? '#f8fcfa' : '#e7f4ec';
             ctx.fillRect(x, y, tile, tile);
             ctx.strokeStyle = 'rgba(0,104,55,0.06)'; ctx.lineWidth = 1;
             ctx.strokeRect(x, y, tile, tile);
           }
         }
 
-        // 1. OPTOM ROOMS (Top Wing — 3 clinical eye exam rooms with wide open doorways!)
+        // 1. OPTOM ROOMS (Top Wing — clinical seafoam hex-grid flooring & backlit Snellen charts!)
         const optomRooms = [
-          { x: 60, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 1' },
-          { x: 580, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 2' },
-          { x: 1100, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 3' }
+          { x: 28, y: 28, w: 334, h: 256, label: 'OPTOM ROOM 1' },
+          { x: 378, y: 28, w: 334, h: 256, label: 'OPTOM ROOM 2' },
+          { x: 728, y: 28, w: 334, h: 256, label: 'OPTOM ROOM 3' }
         ];
         ctx.save();
         for (const r of optomRooms) {
-          ctx.fillStyle = '#e0f2f1';
+          ctx.fillStyle = '#dff3f1';
           ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.strokeStyle = '#00695c'; ctx.lineWidth = 8;
+          // Subtle clinical tile pattern
+          ctx.strokeStyle = 'rgba(0,105,92,0.09)'; ctx.lineWidth = 1;
+          for (let gx = r.x; gx < r.x + r.w; gx += 36) { ctx.beginPath(); ctx.moveTo(gx, r.y); ctx.lineTo(gx, r.y + r.h); ctx.stroke(); }
+          for (let gy = r.y; gy < r.y + r.h; gy += 36) { ctx.beginPath(); ctx.moveTo(r.x, gy); ctx.lineTo(r.x + r.w, gy); ctx.stroke(); }
+          // Backlit Snellen chart on north wall
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#00695c'; ctx.lineWidth = 2;
+          ctx.fillRect(r.x + r.w / 2 - 42, r.y + 10, 84, 34);
+          ctx.strokeRect(r.x + r.w / 2 - 42, r.y + 10, 84, 34);
+          ctx.fillStyle = '#004d40'; ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('E  F  P', r.x + r.w / 2, r.y + 27);
+          ctx.font = '800 8px Inter, sans-serif'; ctx.fillText('T O Z L P', r.x + r.w / 2, r.y + 39);
+          // Walls with wide open south doorway
+          ctx.strokeStyle = '#00695c'; ctx.lineWidth = 7;
           ctx.beginPath();
           ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w, r.y + r.h);
-          ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x + 120, r.y + r.h);
-          ctx.moveTo(r.x + r.w - 120, r.y + r.h); ctx.lineTo(r.x + r.w, r.y + r.h);
+          ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x + 88, r.y + r.h);
+          ctx.moveTo(r.x + r.w - 88, r.y + r.h); ctx.lineTo(r.x + r.w, r.y + r.h);
           ctx.stroke();
-          ctx.fillStyle = 'rgba(0,77,64,0.16)';
-          ctx.font = '900 24px Inter, sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(r.label, r.x + r.w / 2, r.y + 52);
-          ctx.font = '900 32px Inter, sans-serif';
-          ctx.fillText('E  F  P', r.x + r.w / 2, r.y + 110);
+          // Door mat
+          ctx.fillStyle = '#b2dfdb'; ctx.fillRect(r.x + 88, r.y + r.h - 4, r.w - 176, 10);
         }
         ctx.restore();
 
-        // 2. STAFF ROOM (Top Right — Warm oak laminate flooring)
+        // 2. STAFF ROOM (Top Right — warm oak wood-plank floor & lounge rug)
         ctx.save();
-        ctx.fillStyle = '#efebe9';
-        ctx.fillRect(1700, 40, 840, 490);
-        ctx.strokeStyle = '#d7ccc8'; ctx.lineWidth = 2;
-        for (let py = 68; py < 530; py += 28) {
-          ctx.beginPath(); ctx.moveTo(1700, py); ctx.lineTo(2540, py); ctx.stroke();
+        ctx.fillStyle = '#ece2d8';
+        ctx.fillRect(1088, 28, 524, 276);
+        ctx.strokeStyle = '#d3c1b0'; ctx.lineWidth = 1.6;
+        for (let py = 48; py < 304; py += 20) {
+          ctx.beginPath(); ctx.moveTo(1088, py); ctx.lineTo(1612, py); ctx.stroke();
         }
-        ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 8;
+        // Cozy green staff lounge rug
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.18)';
+        ctx.strokeStyle = 'rgba(0, 104, 55, 0.35)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(1170, 148, 210, 130, 14); ctx.fill(); ctx.stroke();
+        // Walls with open south doorway
+        ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.moveTo(1700, 530); ctx.lineTo(1700, 40); ctx.lineTo(2540, 40); ctx.lineTo(2540, 530);
-        ctx.moveTo(1700, 530); ctx.lineTo(1920, 530);
-        ctx.moveTo(2220, 530); ctx.lineTo(2540, 530);
+        ctx.moveTo(1088, 304); ctx.lineTo(1088, 28); ctx.lineTo(1612, 28); ctx.lineTo(1612, 304);
+        ctx.moveTo(1088, 304); ctx.lineTo(1240, 304);
+        ctx.moveTo(1430, 304); ctx.lineTo(1612, 304);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(93,64,55,0.22)';
-        ctx.font = '900 34px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('STAFF ROOM (ONLY)', 2120, 260);
+        ctx.fillStyle = 'rgba(93,64,55,0.28)';
+        ctx.font = '900 18px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('STAFF ROOM ONLY', 1350, 140);
         ctx.restore();
 
-        // 3. PRE-TEST ROOMS (Left Wing — cool mint clinical zone)
+        // 3. PRE-TEST & DIAGNOSTICS WING (Left Wing — cool mint clinical vinyl + striped border)
         ctx.save();
-        ctx.fillStyle = '#d8f3e5';
-        ctx.fillRect(40, 560, 420, 960);
-        ctx.strokeStyle = '#006837'; ctx.lineWidth = 6; ctx.setLineDash([16, 10]);
-        ctx.strokeRect(40, 560, 420, 960);
+        ctx.fillStyle = '#d2efe0';
+        ctx.fillRect(28, 316, 260, 766);
+        ctx.strokeStyle = '#008744'; ctx.lineWidth = 5; ctx.setLineDash([14, 9]);
+        ctx.strokeRect(28, 316, 260, 766);
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(0,104,55,0.22)';
-        ctx.font = '900 26px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.save(); ctx.translate(90, 1040); ctx.rotate(-Math.PI / 2);
+        // Prep counter line along wall
+        ctx.fillStyle = '#a5d6a7'; ctx.fillRect(36, 340, 22, 720);
+        ctx.fillStyle = 'rgba(0,104,55,0.28)';
+        ctx.font = '900 18px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.save(); ctx.translate(76, 700); ctx.rotate(-Math.PI / 2);
         ctx.fillText('PRE-TEST & DIAGNOSTICS', 0, 0);
         ctx.restore();
         ctx.restore();
 
-        // 4. DISPENSE & HICAPS ZONE (Bottom floor carpet accent)
+        // 4. DISPENSE & HICAPS ZONE (Bottom Wing — textured retail carpet)
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 104, 55, 0.08)';
-        ctx.beginPath(); ctx.roundRect(560, 1290, 1800, 260, 24); ctx.fill();
-        ctx.fillStyle = 'rgba(0, 104, 55, 0.22)';
-        ctx.font = '900 28px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('DISPENSE DESKS & HICAPS CLAIMS', 1200, 1520);
+        ctx.fillStyle = '#dbece3';
+        ctx.beginPath(); ctx.roundRect(316, 822, 1296, 260, 18); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,104,55,0.18)'; ctx.lineWidth = 2;
+        ctx.stroke();
+        // Carpet weave lines
+        ctx.strokeStyle = 'rgba(0,104,55,0.06)'; ctx.lineWidth = 1.5;
+        for (let cx = 336; cx < 1600; cx += 28) { ctx.beginPath(); ctx.moveTo(cx, 828); ctx.lineTo(cx, 1076); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.28)';
+        ctx.font = '900 17px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('DISPENSE DESKS & HICAPS CLAIMS', 900, 850);
         ctx.restore();
 
-        // 5. Center Showroom Branding Decal
+        // 5. Center Showroom Runner & Specsavers Emblem
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 104, 55, 0.1)';
-        ctx.font = '900 54px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('SPECSAVERS SHOWROOM', 1200, 625);
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.09)';
+        ctx.beginPath(); ctx.roundRect(660, 355, 330, 44, 12); ctx.fill();
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.26)';
+        ctx.font = '900 22px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SPECSAVERS SHOWROOM', 825, 384);
         ctx.restore();
 
-        // 6. Front Entrance Mat (bottom center)
+        // 6. Front Sliding Doors Entrance Mat
         ctx.save();
         ctx.fillStyle = '#004d28';
-        ctx.beginPath(); ctx.roundRect(1020, WORLD_H - 92, 360, 74, 10); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 18px Inter, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('WELCOME TO SPECSAVERS', 1200, WORLD_H - 50);
+        ctx.beginPath(); ctx.roundRect(755, WORLD_H - 68, 290, 52, 8); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('WELCOME TO SPECSAVERS', 900, WORLD_H - 38);
         ctx.restore();
 
         // Outer green wall border with white stripe
@@ -3442,7 +3484,7 @@
       window.onload = () => {
         resize();
         if (rafId) cancelAnimationFrame(rafId);
-        player.x = WORLD_W / 2; player.y = WORLD_H / 2; player.z = 0; player.r = 18; player.facing = 1; player.weapons = { sunnies: 1 }; player.orbitAngle = 0; player.walkPhase = 0;
+        player.x = 825; player.y = 405; player.z = 0; player.r = 18; player.facing = 1; player.weapons = { sunnies: 1 }; player.orbitAngle = 0; player.walkPhase = 0;
         refreshContinueButton();
         loadSharedScores();
         lastTs = 0;
