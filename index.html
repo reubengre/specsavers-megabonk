@@ -1247,35 +1247,35 @@
         {
           id: 'boss_karen', name: '1/5 • MEGA-KAREN', title: '⚠️ BOSS 1/5: MEGA-KAREN',
           sub: '"I WANT TO SPEAK TO THE OPTOMETRIST!"',
-          hp: 1050, speed: 58, dmg: 18, r: 42, xp: 160, coins: 80,
+          hp: 2100, speed: 58, dmg: 13, r: 42, xp: 160, coins: 80,
           barColor: 'linear-gradient(90deg,#d81b60,#ff80ab)',
           body: '#c2185b', skin: '#f6d0b4', hair: '#ffca28', bossType: 'karen'
         },
         {
           id: 'boss_junkie', name: '2/5 • THE FRAME JUNKIE', title: '⚠️ BOSS 2/5: THE FRAME JUNKIE',
           sub: '"Just one more micro-fibre wipe, man!!"',
-          hp: 1650, speed: 92, dmg: 22, r: 44, xp: 240, coins: 120,
+          hp: 3300, speed: 92, dmg: 15, r: 44, xp: 240, coins: 120,
           barColor: 'linear-gradient(90deg,#4a148c,#76ff03)',
           body: '#263238', skin: '#d2c2b2', hair: '#6a1b9a', bossType: 'junkie'
         },
         {
           id: 'boss_tina', name: '3/5 • TINA (APPT CHAOS)', title: '⚠️ BOSS 3/5: TINA',
           sub: '"YOUR APPOINTMENT WAS 10 MINUTES AGO!"',
-          hp: 2250, speed: 70, dmg: 24, r: 45, xp: 300, coins: 150,
+          hp: 4500, speed: 70, dmg: 17, r: 45, xp: 300, coins: 150,
           barColor: 'linear-gradient(90deg,#00838f,#26c6da,#ffeb3b)',
           body: '#00838f', skin: '#f3c6a5', hair: '#5d4037', bossType: 'tina'
         },
         {
           id: 'boss_brando', name: '4/5 • BRANDO', title: '🎀 BOSS 4/5: BRANDO!',
           sub: 'Armed with baby girl dresses, bows, bottles & plushies!',
-          hp: 5500, speed: 82, dmg: 25, r: 46, xp: 360, coins: 200,
+          hp: 11000, speed: 82, dmg: 18, r: 46, xp: 360, coins: 200,
           barColor: 'linear-gradient(90deg,#f06292,#ba68c8,#ffd54f)',
           body: '#f48fb1', skin: '#f3c6a5', hair: '#5d4037', bossType: 'brando'
         },
         {
           id: 'boss_shayla', name: '5/5 • ??? MYSTERY FINAL BOSS', title: '❓ FINAL BOSS (5/5): ???',
           sub: 'A shadowy figure enters from the front doors...',
-          hp: 10800, speed: 76, dmg: 28, r: 52, xp: 600, coins: 300,
+          hp: 21600, speed: 76, dmg: 20, r: 52, xp: 600, coins: 300,
           barColor: 'linear-gradient(90deg,#263238,#7e57c2,#ffd54f)',
           body: '#263238', skin: '#263238', hair: '#111111', bossType: 'shayla', isFinal: true, revealed: false
         }
@@ -2811,13 +2811,20 @@
         ctx.translate(en.x, en.y + bob);
         ctx.rotate(tilt);
 
-        // Boss glowing aura ring
+        // Boss high-visibility dual aura & glowing spotlight halo
         if (en.boss) {
           ctx.save();
-          ctx.strokeStyle = en.bossType === 'shayla' ? '#ffd54f' : (en.bossType === 'junkie' ? '#76ff03' : '#ff4081');
-          ctx.lineWidth = 4;
-          ctx.globalAlpha = 0.65 + Math.sin(state.time * 7) * 0.25;
-          ctx.beginPath(); ctx.arc(0, 0, en.r + 10, 0, Math.PI * 2); ctx.stroke();
+          const auraCol = en.bossType === 'shayla' ? '#ffd54f' : (en.bossType === 'junkie' ? '#76ff03' : (en.bossType === 'tina' ? '#00e5ff' : (en.bossType === 'brando' ? '#ff80ab' : '#ff1744')));
+          ctx.fillStyle = auraCol;
+          ctx.globalAlpha = 0.22 + Math.sin(state.time * 6) * 0.08;
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 22, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = auraCol;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 17 + Math.sin(state.time * 7) * 3, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
         }
 
@@ -3074,7 +3081,7 @@
         // Eye-Drop aqua puddles
         for (const p of puddles) {
           ctx.save();
-          ctx.globalAlpha = Math.min(0.68, p.life * 0.35);
+          ctx.globalAlpha = Math.min(0.28, p.life * 0.16);
           const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r);
           g.addColorStop(0, '#b3e5fc'); g.addColorStop(1, '#0288d1');
           ctx.fillStyle = g;
@@ -3098,7 +3105,7 @@
         for (const s of shockwaves) {
           ctx.save();
           const a = s.life / s.maxLife;
-          ctx.globalAlpha = a;
+          ctx.globalAlpha = (s.snellen || s.text === 'MEGABONK!') ? a * 0.42 : a * 0.92;
           ctx.strokeStyle = s.color;
           ctx.lineWidth = (s.snellen ? 11 : 8) * a + 2;
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
@@ -3182,6 +3189,7 @@
             const ox = player.x + Math.cos(ang) * dist;
             const oy = player.y + Math.sin(ang) * dist;
             ctx.save();
+            ctx.globalAlpha = 0.42;
             ctx.translate(ox, oy);
             ctx.rotate(ang + Math.PI / 2);
             ctx.fillStyle = 'rgba(128,222,234,0.55)';
@@ -3225,9 +3233,10 @@
         ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        // Themed Weapon Projectiles
+        // Themed Weapon Projectiles (lower opacity so bosses & enemy attacks stand out)
         for (const pr of projectiles) {
           ctx.save();
+          ctx.globalAlpha = 0.36;
           ctx.translate(pr.x, pr.y);
           if (pr.kind === 'sunnies') {
             ctx.rotate(pr.spin);
@@ -3278,10 +3287,15 @@
           ctx.restore();
         }
 
-        // Enemy bullets (spinning receipts & Shayla chaos orbs)
+        // Enemy bullets (high-contrast halo so dodging is always crystal clear!)
         for (const b of enemyBullets) {
           ctx.save();
           ctx.translate(b.x, b.y);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath(); ctx.arc(0, 0, b.r + 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#d50000';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, b.r + 6, 0, Math.PI * 2); ctx.stroke();
           if (b.kind === 'baby_dress' || b.kind === 'rattle' || b.kind === 'pacifier' || b.kind === 'plushie') {
             ctx.rotate(b.spin * 0.5);
             ctx.fillStyle = 'rgba(255, 128, 171, 0.28)';
