@@ -996,13 +996,6 @@
           <button class="primary-btn small green" id="close-sb-btn" type="button">Close</button>
         </div>
         <div id="standalone-sb-list"></div>
-        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
-          <button class="primary-btn small green" id="export-json-btn" type="button">⬇️ Export scores.json</button>
-          <label class="primary-btn small" style="cursor:pointer; background:rgba(0,104,55,0.12); color:#006837; border-color:#006837;">
-            ⬆️ Import JSON
-            <input id="import-json-input" type="file" accept=".json,application/json" style="display:none;" />
-          </label>
-        </div>
         <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Live shared leaderboard synced automatically for all players (with local backup).</div>
       </div>
     </div>
@@ -1407,22 +1400,7 @@
         } catch (e) {}
       }
 
-      function exportScoresJson() {
-        const payload = {
-          updated: new Date().toISOString().slice(0, 10),
-          scores: getScores()
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'scores.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('⬇️ Downloaded scores.json!');
-      }
+
 
       function saveHighScore(name, isVictory) {
         const clean = (name || 'Optometrist').trim().slice(0, 16) || 'Optometrist';
@@ -3376,26 +3354,7 @@
       document.getElementById('close-sb-btn').addEventListener('click', () => {
         document.getElementById('scoreboard-modal').classList.remove('active');
       });
-      document.getElementById('export-json-btn').addEventListener('click', exportScoresJson);
-      document.getElementById('import-json-input').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const data = JSON.parse(String(reader.result || '{}'));
-            const arr = Array.isArray(data) ? data : (Array.isArray(data.scores) ? data.scores : []);
-            sharedScores = [...sharedScores, ...arr];
-            try { localStorage.setItem(SCORE_KEY, JSON.stringify(getScores())); } catch (err) {}
-            renderScoreboardInto('standalone-sb-list');
-            showToast(`⬆️ Imported ${arr.length} score(s)!`);
-          } catch (err) {
-            showToast('Invalid JSON file');
-          }
-          e.target.value = '';
-        };
-        reader.readAsText(file);
-      });
+
       document.getElementById('go-save-score-btn').addEventListener('click', () => {
         const name = document.getElementById('go-name-input').value;
         saveHighScore(name, false);
