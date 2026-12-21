@@ -743,6 +743,7 @@
 
         <div class="hud-right">
           <div class="coin-pill">🪙 $<span id="coin-text">0</span></div>
+          <button class="icon-btn" id="fs-hud-btn" type="button" aria-label="Fullscreen">⛶</button>
           <button class="icon-btn" id="mute-btn" type="button" aria-label="Toggle sound">🔊</button>
           <button class="icon-btn" id="pause-btn" type="button" aria-label="Pause">⏸</button>
         </div>
@@ -796,7 +797,10 @@
           <button class="primary-btn" id="continue-btn" type="button" style="display:none; background:linear-gradient(180deg,#00e676,#00a152); color:#072a17;">💾 CONTINUE SHIFT</button>
           <button class="primary-btn" id="start-btn" type="button">▶ NEW SHIFT</button>
         </div>
-        <div style="margin-top:10px; font-size:11px; color:#b9e8cb;">Desktop: WASD / Arrows • Space = Bonk • Shift = Dash</div>
+        <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <button class="primary-btn small" id="fs-start-btn" type="button" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.75);">⛶ FULLSCREEN</button>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:#b9e8cb;">Desktop: WASD / Arrows • Space = Bonk • Shift = Dash</div>
       </div>
     </div>
 
@@ -998,10 +1002,73 @@
         }
       };
 
+      // Fullscreen toggle (with mobile landscape lock attempt)
+      function toggleFullscreen() {
+        const el = document.documentElement;
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        try {
+          if (!isFs) {
+            const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (req) {
+              const p = req.call(el);
+              if (p && p.then) {
+                p.then(() => {
+                  if (screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(() => {});
+                  }
+                }).catch(() => showToast('Fullscreen blocked by browser view'));
+              }
+            } else {
+              showToast('Fullscreen not supported here');
+            }
+          } else {
+            const ex = document.exitFullscreen || document.webkitExitFullscreen;
+            if (ex) ex.call(document);
+          }
+        } catch (e) {
+          showToast('Tap your browser menu for fullscreen');
+        }
+      }
+      document.getElementById('fs-start-btn').addEventListener('click', () => { unlockAudio(); toggleFullscreen(); });
+      document.getElementById('fs-hud-btn').addEventListener('click', () => { unlockAudio(); toggleFullscreen(); });
+
+      // Upbeat Synthesized Chiptune BGM Engine (switches to intense Boss groove!)
+      let bgmTimer = null;
+      let bgmStep = 0;
+      const BGM_NORMAL_MEL = [523,0,659,784, 659,0,587,523, 587,0,659,784, 880,0,784,659];
+      const BGM_NORMAL_BAS = [131,131,196,131, 147,147,220,147, 165,165,247,165, 131,131,196,131];
+      const BGM_BOSS_MEL   = [440,0,466,523, 587,0,523,466, 440,0,392,440, 523,466,440,392];
+      const BGM_BOSS_BAS   = [110,110,165,110, 117,117,175,117, 110,110,165,110, 131,131,196,110];
+
+      function startBGM() {
+        if (bgmTimer) return;
+        bgmTimer = setInterval(() => {
+          if (muted || !audioCtx || audioCtx.state !== 'running') return;
+          if (state.mode !== 'playing' && state.mode !== 'shop' && state.mode !== 'levelup') return;
+          const bossMode = !!state.bossActive;
+          const mel = bossMode ? BGM_BOSS_MEL : BGM_NORMAL_MEL;
+          const bas = bossMode ? BGM_BOSS_BAS : BGM_NORMAL_BAS;
+          const i = bgmStep % 16;
+          bgmStep++;
+
+          // Soft ducking during shop / levelup modals
+          const duck = state.mode === 'playing' ? 1 : 0.42;
+
+          // Bassline
+          if (bas[i]) playTone(bas[i], 0.16, 'triangle', 0.045 * duck);
+          // Melody lead
+          if (mel[i]) playTone(mel[i], 0.14, bossMode ? 'sawtooth' : 'square', 0.022 * duck);
+          // Subtle kick/hat pulse
+          if (i % 4 === 0) playTone(92, 0.07, 'sine', 0.05 * duck, 40);
+          else if (i % 2 === 1) playTone(1600, 0.02, 'triangle', 0.008 * duck, 900);
+        }, 165);
+      }
+
       document.getElementById('mute-btn').addEventListener('click', () => {
         unlockAudio();
         muted = !muted;
         document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
+        if (!muted) startBGM();
       });
 
       // ============================
@@ -3019,8 +3086,8 @@
         document.getElementById('gameover-modal').classList.add('active');
       }
 
-      document.getElementById('start-btn').addEventListener('click', () => { unlockAudio(); resetGame(false); });
-      document.getElementById('continue-btn').addEventListener('click', () => { unlockAudio(); continueFromCheckpoint(); });
+      document.getElementById('start-btn').addEventListener('click', () => { unlockAudio(); startBGM(); resetGame(false); });
+      document.getElementById('continue-btn').addEventListener('click', () => { unlockAudio(); startBGM(); continueFromCheckpoint(); });
       document.getElementById('retry-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
       document.getElementById('pause-btn').addEventListener('click', () => { unlockAudio(); togglePause(); });
       document.getElementById('resume-btn').addEventListener('click', () => { unlockAudio(); togglePause(); });
