@@ -701,6 +701,68 @@
     }
     .s-val { font-size: 18px; font-weight: 900; color: var(--ss-green); }
     .s-lbl { font-size: 10px; font-weight: 700; color: #4f6f5b; text-transform: uppercase; }
+
+    /* Boss Report & Scoreboard */
+    .report-box {
+      background: #fff;
+      border: 2px solid #c8e6c9;
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin: 10px 0;
+      text-align: left;
+    }
+    .report-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ss-green);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .boss-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .boss-row:nth-child(even) { background: #f1f8f4; }
+    .boss-row.killed { color: #1b5e20; }
+    .boss-row.alive { color: #b71c1c; background: #ffebee; }
+    .boss-row.pending { color: #78909c; }
+    .boss-hp-tag { font-size: 11px; font-weight: 800; white-space: nowrap; }
+
+    .score-submit {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .score-input {
+      flex: 1;
+      border: 2px solid #81c784;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0b2e1b;
+      outline: none;
+    }
+    .score-input:focus { border-color: var(--ss-green); }
+    .sb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .sb-table th, .sb-table td {
+      padding: 4px 6px;
+      text-align: left;
+      border-bottom: 1px solid #e0f2e9;
+    }
+    .sb-table th { color: #4f6f5b; font-size: 10px; text-transform: uppercase; }
+    .sb-table td.num, .sb-table th.num { text-align: right; }
   </style>
 </head>
 <body>
@@ -799,6 +861,7 @@
         </div>
         <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
           <button class="primary-btn small" id="fs-start-btn" type="button" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.75);">⛶ FULLSCREEN</button>
+          <button class="primary-btn small" id="sb-start-btn" type="button" style="background:rgba(255,213,79,0.25); color:#fff; border-color:#ffd54f;">🏆 SCOREBOARD</button>
         </div>
         <div style="margin-top:8px; font-size:11px; color:#b9e8cb;">Desktop: WASD / Arrows • Space = Bonk • Shift = Dash</div>
       </div>
@@ -879,6 +942,18 @@
           <div class="s-box"><div class="s-val" id="vic-lvl">1</div><div class="s-lbl">Level</div></div>
           <div class="s-box"><div class="s-val" id="vic-coins">$0</div><div class="s-lbl">Coins</div></div>
         </div>
+        <div class="report-box">
+          <div class="report-title">Boss Progress</div>
+          <div id="vic-boss-list"></div>
+        </div>
+        <div class="report-box">
+          <div class="report-title">🏆 Save Score (<span id="vic-score-val">0</span> pts)</div>
+          <div class="score-submit">
+            <input class="score-input" id="vic-name-input" type="text" maxlength="16" placeholder="Enter your name..." />
+            <button class="primary-btn small" id="vic-save-score-btn" type="button">Save</button>
+          </div>
+          <div id="vic-sb-list"></div>
+        </div>
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
           <button class="primary-btn" id="endless-btn" type="button">♾ Endless Shift</button>
           <button class="primary-btn green" id="vic-restart-btn" type="button">↻ Play Again</button>
@@ -897,7 +972,31 @@
           <div class="s-box"><div class="s-val" id="go-lvl">1</div><div class="s-lbl">Level</div></div>
           <div class="s-box"><div class="s-val" id="go-coins">$0</div><div class="s-lbl">Coins</div></div>
         </div>
+        <div class="report-box">
+          <div class="report-title">Boss Progress</div>
+          <div id="go-boss-list"></div>
+        </div>
+        <div class="report-box">
+          <div class="report-title">🏆 Save Score (<span id="go-score-val">0</span> pts)</div>
+          <div class="score-submit">
+            <input class="score-input" id="go-name-input" type="text" maxlength="16" placeholder="Enter your name..." />
+            <button class="primary-btn small" id="go-save-score-btn" type="button">Save</button>
+          </div>
+          <div id="go-sb-list"></div>
+        </div>
         <button class="primary-btn" id="retry-btn" type="button">▶ CLOCK BACK IN</button>
+      </div>
+    </div>
+
+    <!-- Scoreboard Modal -->
+    <div class="modal-backdrop" id="scoreboard-modal">
+      <div class="modal-card" style="max-width:500px;">
+        <div class="modal-title">
+          <h2>🏆 Store Scoreboard</h2>
+          <button class="primary-btn small green" id="close-sb-btn" type="button">Close</button>
+        </div>
+        <div id="standalone-sb-list"></div>
+        <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Saved locally on this device/browser.</div>
       </div>
     </div>
 
@@ -1219,6 +1318,80 @@
       // SAVE / CHECKPOINT SYSTEM
       // ============================
       const SAVE_KEY = 'specsavers_megabonk_save_v2';
+      const SCORE_KEY = 'specsavers_megabonk_scores_v1';
+      const NAME_KEY = 'specsavers_megabonk_lastname_v1';
+
+      function initBossReport() {
+        return BOSS_DEFS.map(b => ({
+          id: b.id,
+          label: b.isFinal ? '??? (Mystery Final Boss)' : b.name.replace(/^\d+\/5 • /, ''),
+          status: 'pending', // 'pending' | 'active' | 'killed'
+          hp: b.hp,
+          maxHp: b.hp,
+          revealed: false
+        }));
+      }
+
+      function computeScore(isVictory = false) {
+        const defeated = (state.bossReport || []).filter(b => b.status === 'killed').length;
+        return state.kills * 10 + defeated * 500 + player.level * 100 + state.coins * 2 + (isVictory ? 2500 : 0);
+      }
+
+      function getScores() {
+        try {
+          const raw = localStorage.getItem(SCORE_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+
+      function saveHighScore(name, isVictory) {
+        const clean = (name || 'Optometrist').trim().slice(0, 16) || 'Optometrist';
+        try { localStorage.setItem(NAME_KEY, clean); } catch (e) {}
+        const defeated = (state.bossReport || []).filter(b => b.status === 'killed').length;
+        const entry = {
+          name: clean,
+          score: computeScore(isVictory),
+          bosses: `${defeated}/5`,
+          lvl: player.level,
+          kills: state.kills,
+          date: new Date().toLocaleDateString()
+        };
+        const list = getScores();
+        list.push(entry);
+        list.sort((a, b) => b.score - a.score);
+        try { localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) {}
+      }
+
+      function renderScoreboardInto(elId) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const list = getScores();
+        if (!list.length) {
+          el.innerHTML = '<div style="font-size:11px; color:#607d8b; text-align:center; padding:6px;">No scores saved yet—be the first!</div>';
+          return;
+        }
+        el.innerHTML = '<table class="sb-table"><thead><tr><th>#</th><th>Name</th><th class="num">Bosses</th><th class="num">Lv</th><th class="num">Score</th></tr></thead><tbody>' +
+          list.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name.replace(/[<>]/g,'')}</td><td class="num">${r.bosses}</td><td class="num">${r.lvl}</td><td class="num"><strong>${r.score.toLocaleString()}</strong></td></tr>`).join('') +
+          '</tbody></table>';
+      }
+
+      function renderBossReportInto(elId) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const repArr = state.bossReport || initBossReport();
+        el.innerHTML = repArr.map((b, idx) => {
+          const name = (b.id === 'boss_shayla' && b.revealed) ? 'SHAYLA (Final Boss)' : b.label;
+          if (b.status === 'killed') {
+            return `<div class="boss-row killed"><span>✅ ${idx + 1}. ${name}</span><span class="boss-hp-tag">DEFEATED (0 / ${b.maxHp.toLocaleString()})</span></div>`;
+          }
+          if (b.status === 'active') {
+            const left = Math.max(0, Math.round(b.hp));
+            return `<div class="boss-row alive"><span>💀 ${idx + 1}. ${name}</span><span class="boss-hp-tag">${left.toLocaleString()} / ${b.maxHp.toLocaleString()} HP left</span></div>`;
+          }
+          return `<div class="boss-row pending"><span>⏳ ${idx + 1}. ${name}</span><span class="boss-hp-tag">Not reached</span></div>`;
+        }).join('');
+      }
 
       function saveCheckpoint(silent = false) {
         try {
@@ -1233,6 +1406,7 @@
             time: state.time,
             kills: state.kills,
             bossIndex: state.bossActive ? Math.max(0, state.bossIndex - 1) : state.bossIndex,
+            bossReport: state.bossReport,
             weapons: { ...player.weapons },
             passives: { ...player.passives },
             stats: {
@@ -1289,6 +1463,7 @@
         state.time = d.time || 0;
         state.kills = d.kills || 0;
         state.bossIndex = Math.min(BOSS_DEFS.length - 1, d.bossIndex || 0);
+        if (Array.isArray(d.bossReport)) state.bossReport = d.bossReport;
         state.nextBossTime = state.time + 28;
         updateWeaponsStrip();
         updateHUD();
@@ -1371,6 +1546,7 @@
           bossIndex: 0,
           nextBossTime: 40,
           bossActive: null,
+          bossReport: initBossReport(),
           brandoSpawned: true,
           endless: false,
           shake: 0, hitstop: 0,
@@ -1806,6 +1982,10 @@
         }
 
         if (en.boss) {
+          if (state.bossReport) {
+            const rec = state.bossReport.find(b => b.id === en.id);
+            if (rec) { rec.status = 'killed'; rec.hp = 0; rec.revealed = true; }
+          }
           state.bossActive = null;
           document.getElementById('boss-bar-wrap').classList.remove('active');
           if (en.isFinal && !state.endless) {
@@ -1829,6 +2009,12 @@
         document.getElementById('vic-kills').textContent = state.kills;
         document.getElementById('vic-lvl').textContent = player.level;
         document.getElementById('vic-coins').textContent = `$${state.coins}`;
+        renderBossReportInto('vic-boss-list');
+        document.getElementById('vic-score-val').textContent = computeScore(true).toLocaleString();
+        try { document.getElementById('vic-name-input').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+        document.getElementById('vic-save-score-btn').disabled = false;
+        document.getElementById('vic-save-score-btn').textContent = 'Save';
+        renderScoreboardInto('vic-sb-list');
         document.getElementById('victory-modal').classList.add('active');
       }
 
@@ -1869,6 +2055,10 @@
         };
         enemies.push(en);
         state.bossActive = en;
+        if (state.bossReport) {
+          const rec = state.bossReport.find(b => b.id === en.id);
+          if (rec) { rec.status = 'active'; rec.hp = en.hp; rec.maxHp = en.maxHp; }
+        }
         document.getElementById('boss-bar-wrap').classList.add('active');
         document.getElementById('boss-name').textContent = bossDef.name;
         document.getElementById('boss-fill').style.background = bossDef.barColor;
@@ -2298,7 +2488,13 @@
           resolveObstacles(en);
 
           if (dist < en.r + player.r - 2) damagePlayer(en.dmg);
-          if (en.boss) document.getElementById('boss-fill').style.width = `${Math.max(0, (en.hp / en.maxHp) * 100)}%`;
+          if (en.boss) {
+            document.getElementById('boss-fill').style.width = `${Math.max(0, (en.hp / en.maxHp) * 100)}%`;
+            if (state.bossReport) {
+              const rec = state.bossReport.find(b => b.id === en.id);
+              if (rec) { rec.hp = Math.max(0, Math.round(en.hp)); if (en.revealed) rec.revealed = true; }
+            }
+          }
         }
 
         // Enemy bullets
@@ -3083,9 +3279,38 @@
         document.getElementById('go-lvl').textContent = player.level;
         document.getElementById('go-coins').textContent = `$${state.coins}`;
         document.getElementById('go-reason').textContent = state.bossActive ? `${state.bossActive.name} took over the store!` : 'The customer queue finally overwhelmed the store floor.';
+        renderBossReportInto('go-boss-list');
+        document.getElementById('go-score-val').textContent = computeScore(false).toLocaleString();
+        try { document.getElementById('go-name-input').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+        document.getElementById('go-save-score-btn').disabled = false;
+        document.getElementById('go-save-score-btn').textContent = 'Save';
+        renderScoreboardInto('go-sb-list');
         document.getElementById('gameover-modal').classList.add('active');
       }
 
+      document.getElementById('sb-start-btn').addEventListener('click', () => {
+        renderScoreboardInto('standalone-sb-list');
+        document.getElementById('scoreboard-modal').classList.add('active');
+      });
+      document.getElementById('close-sb-btn').addEventListener('click', () => {
+        document.getElementById('scoreboard-modal').classList.remove('active');
+      });
+      document.getElementById('go-save-score-btn').addEventListener('click', () => {
+        const name = document.getElementById('go-name-input').value;
+        saveHighScore(name, false);
+        document.getElementById('go-save-score-btn').disabled = true;
+        document.getElementById('go-save-score-btn').textContent = 'Saved ✓';
+        renderScoreboardInto('go-sb-list');
+        SFX.buy();
+      });
+      document.getElementById('vic-save-score-btn').addEventListener('click', () => {
+        const name = document.getElementById('vic-name-input').value;
+        saveHighScore(name, true);
+        document.getElementById('vic-save-score-btn').disabled = true;
+        document.getElementById('vic-save-score-btn').textContent = 'Saved ✓';
+        renderScoreboardInto('vic-sb-list');
+        SFX.buy();
+      });
       document.getElementById('start-btn').addEventListener('click', () => { unlockAudio(); startBGM(); resetGame(false); });
       document.getElementById('continue-btn').addEventListener('click', () => { unlockAudio(); startBGM(); continueFromCheckpoint(); });
       document.getElementById('retry-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
