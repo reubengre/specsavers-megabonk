@@ -1332,7 +1332,10 @@
 
       function computeScore(isVictory = false) {
         const defeated = (state.bossReport || []).filter(b => b.status === 'killed').length;
-        return state.kills * 10 + defeated * 500 + player.level * 100 + state.coins * 2 + (isVictory ? 2500 : 0);
+        const endlessBonus = state.endless
+          ? Math.floor(Math.max(0, state.time - state.endlessStart) * 6) + (state.endlessLevel || 0) * 300
+          : 0;
+        return state.kills * 10 + defeated * 500 + player.level * 100 + state.coins * 2 + (isVictory ? 2500 : 0) + endlessBonus;
       }
 
       let sharedScores = [];
@@ -1403,13 +1406,15 @@
         const clean = (name || 'Optometrist').trim().slice(0, 16) || 'Optometrist';
         try { localStorage.setItem(NAME_KEY, clean); } catch (e) {}
         const defeated = (state.bossReport || []).filter(b => b.status === 'killed').length;
+        const now = new Date();
+        const dateOnly = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
         const entry = {
           name: clean,
           score: computeScore(isVictory),
-          bosses: `${defeated}/5`,
+          bosses: state.endless ? `♾ T${state.endlessLevel}` : `${defeated}/5`,
           lvl: player.level,
           kills: state.kills,
-          date: new Date().toLocaleDateString()
+          date: dateOnly
         };
         const list = getLocalScores();
         list.push(entry);
@@ -1426,8 +1431,11 @@
           el.innerHTML = '<div style="font-size:11px; color:#607d8b; text-align:center; padding:6px;">No scores saved yet—be the first!</div>';
           return;
         }
-        el.innerHTML = '<table class="sb-table"><thead><tr><th>#</th><th>Name</th><th class="num">Bosses</th><th class="num">Lv</th><th class="num">Score</th></tr></thead><tbody>' +
-          list.map((r, i) => `<tr><td>${i + 1}</td><td>${r.name.replace(/[<>]/g,'')}</td><td class="num">${r.bosses}</td><td class="num">${r.lvl}</td><td class="num"><strong>${r.score.toLocaleString()}</strong></td></tr>`).join('') +
+        el.innerHTML = '<table class="sb-table"><thead><tr><th>#</th><th>Name</th><th class="num">Stage</th><th class="num">Date</th><th class="num">Score</th></tr></thead><tbody>' +
+          list.map((r, i) => {
+            const rawD = String(r.date || '').split(/[T ,]/)[0];
+            return `<tr><td>${i + 1}</td><td>${String(r.name || '').replace(/[<>]/g,'')}</td><td class="num">${String(r.bosses || '0/5').replace(/[<>]/g,'')}</td><td class="num">${rawD.replace(/[<>]/g,'')}</td><td class="num"><strong>${Number(r.score || 0).toLocaleString()}</strong></td></tr>`;
+          }).join('') +
           '</tbody></table>';
       }
 
@@ -2087,9 +2095,9 @@
         const x = forcePos ? forcePos.x : Math.max(50, Math.min(WORLD_W - 50, player.x + Math.cos(ang) * dist));
         const y = forcePos ? forcePos.y : Math.max(50, Math.min(WORLD_H - 50, player.y + Math.sin(ang) * dist));
         const endlessMin = state.endless ? Math.max(0, (state.time - state.endlessStart) / 60) : 0;
-        const hpScale = (1 + (state.wave - 1) * 0.14) * Math.pow(1.42, endlessMin);
-        const dmgScale = (1 + (state.wave - 1) * 0.08) * Math.pow(1.26, endlessMin);
-        const spdScale = state.endless ? Math.min(2.4, 1 + endlessMin * 0.18) : 1;
+        const hpScale = (1 + (state.wave - 1) * 0.14) * Math.pow(2.15, endlessMin);
+        const dmgScale = (1 + (state.wave - 1) * 0.08) * Math.pow(1.75, endlessMin);
+        const spdScale = state.endless ? Math.min(3.4, 1 + endlessMin * 0.45) : 1;
         enemies.push({
           id: nextEnemyId++, type: typeKey, ...def, x, y,
           speed: def.speed * spdScale,
@@ -2329,11 +2337,11 @@
         }
         state.spawnTimer -= dt;
         const maxEnemies = state.endless
-          ? Math.min(260, 95 + Math.floor(endlessMin * 36))
+          ? Math.min(320, 110 + Math.floor(endlessMin * 65))
           : Math.min(95, 22 + state.wave * 8);
         if (state.spawnTimer <= 0 && enemies.length < maxEnemies) {
           state.spawnTimer = state.endless
-            ? Math.max(0.06, 0.28 * Math.pow(0.76, endlessMin))
+            ? Math.max(0.03, 0.22 * Math.pow(0.58, endlessMin))
             : Math.max(0.28, 1.05 - state.wave * 0.08);
           const roll = Math.random();
           let type = 'squinter';
@@ -2353,15 +2361,18 @@
             state.nextBossTime = state.time + 52;
           } else if (state.endless) {
             const eMin = Math.max(0, (state.time - state.endlessStart) / 60);
-            const loopDef = { ...BOSS_DEFS[Math.floor(Math.random() * BOSS_DEFS.length)] };
-            const mult = Math.pow(1.6, eMin) * (1.3 + state.wave * 0.08);
-            loopDef.hp = Math.round(loopDef.hp * mult);
-            loopDef.dmg = Math.round(loopDef.dmg * Math.pow(1.24, eMin));
-            loopDef.speed = loopDef.speed * Math.min(2.1, 1 + eMin * 0.15);
-            loopDef.name = `♾ T${state.endlessLevel} • ${loopDef.bossType === 'shayla' ? 'SHAYLA' : loopDef.name.replace(/^\d+\/5 • /, '')}`;
-            loopDef.revealed = true;
-            spawnBoss(loopDef);
-            state.nextBossTime = state.time + Math.max(16, 40 - eMin * 5);
+            const bossCount = state.endlessLevel >= 3 ? 2 : 1;
+            for (let bc = 0; bc < bossCount; bc++) {
+              const loopDef = { ...BOSS_DEFS[Math.floor(Math.random() * BOSS_DEFS.length)] };
+              const mult = Math.pow(2.4, eMin) * (1.45 + state.wave * 0.1);
+              loopDef.hp = Math.round(loopDef.hp * mult);
+              loopDef.dmg = Math.round(loopDef.dmg * Math.pow(1.65, eMin));
+              loopDef.speed = loopDef.speed * Math.min(2.8, 1 + eMin * 0.32);
+              loopDef.name = `♾ T${state.endlessLevel} • ${loopDef.bossType === 'shayla' ? 'SHAYLA' : loopDef.name.replace(/^\d+\/5 • /, '')}`;
+              loopDef.revealed = true;
+              spawnBoss(loopDef);
+            }
+            state.nextBossTime = state.time + Math.max(10, 26 - eMin * 6);
           }
         }
 
