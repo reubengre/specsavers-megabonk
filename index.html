@@ -1003,7 +1003,7 @@
             <input id="import-json-input" type="file" accept=".json,application/json" style="display:none;" />
           </label>
         </div>
-        <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Loads shared <code>scores.json</code> from the repo + your local scores. Export & commit <code>scores.json</code> to share updates with everyone.</div>
+        <div style="font-size:10px; color:#546e7a; margin-top:8px; text-align:center;">Live shared leaderboard synced automatically for all players (with local backup).</div>
       </div>
     </div>
 
@@ -1327,6 +1327,7 @@
       const SAVE_KEY = 'specsavers_megabonk_save_v2';
       const SCORE_KEY = 'specsavers_megabonk_scores_v1';
       const NAME_KEY = 'specsavers_megabonk_lastname_v1';
+      const SCORE_API_URL = 'https://script.google.com/macros/s/AKfycbw6Yd6LgGIYrDujtg_1yP73YS67aVAxWxCRO20B5eS1Fc-Qo9SbZSbQJcGOEH6YbhdO/exec';
 
       function initBossReport() {
         return BOSS_DEFS.map(b => ({
@@ -1371,14 +1372,38 @@
 
       async function loadSharedScores() {
         try {
-          const resp = await fetch('./scores.json?t=' + Date.now(), { cache: 'no-store' });
-          if (!resp.ok) return;
-          const data = await resp.json();
-          const arr = Array.isArray(data) ? data : (Array.isArray(data.scores) ? data.scores : []);
-          sharedScores = arr;
+          const resp = await fetch(SCORE_API_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (resp.ok) {
+            const data = await resp.json();
+            const arr = Array.isArray(data) ? data : (Array.isArray(data.scores) ? data.scores : []);
+            sharedScores = arr;
+            renderScoreboardInto('standalone-sb-list');
+            renderScoreboardInto('go-sb-list');
+            renderScoreboardInto('vic-sb-list');
+            return;
+          }
+        } catch (e) {}
+        try {
+          const resp2 = await fetch('./scores.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!resp2.ok) return;
+          const data2 = await resp2.json();
+          sharedScores = Array.isArray(data2) ? data2 : (Array.isArray(data2.scores) ? data2.scores : []);
           renderScoreboardInto('standalone-sb-list');
           renderScoreboardInto('go-sb-list');
           renderScoreboardInto('vic-sb-list');
+        } catch (e) {}
+      }
+
+      async function submitScoreOnline(entry) {
+        try {
+          // Use text/plain to avoid CORS preflight failures on Google Apps Script Web Apps
+          await fetch(SCORE_API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(entry)
+          });
+          setTimeout(() => loadSharedScores(), 1200);
         } catch (e) {}
       }
 
@@ -1415,6 +1440,7 @@
         list.push(entry);
         list.sort((a, b) => b.score - a.score);
         try { localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
+        submitScoreOnline(entry);
       }
 
       function renderScoreboardInto(elId) {
@@ -3344,6 +3370,7 @@
 
       document.getElementById('sb-start-btn').addEventListener('click', () => {
         renderScoreboardInto('standalone-sb-list');
+        loadSharedScores();
         document.getElementById('scoreboard-modal').classList.add('active');
       });
       document.getElementById('close-sb-btn').addEventListener('click', () => {
