@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Specsavers Megabonk — Optical Rush</title>
+  <style>
+    :root {
+      --ss-dark: #003e20;
+      --ss-green: #006837;
+      --ss-mid: #008744;
+      --ss-bright: #00c853;
+      --ss-mint: #e8f5ee;
+      --ss-gold: #ffb300;
+      --ss-rare: #1e88e5;
+      --ss-epic: #8e24aa;
+      --ss-leg: #f57c00;
+      --ss-danger: #e53935;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ss-dark);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+      color: #fff;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #cfe8d9;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 170px;
+      max-width: 245px;
+      flex: 1;
+    }
+
+    .bar-wrap {
+      position: relative;
+      height: 17px;
+      border-radius: 999px;
+      background: rgba(0, 26, 13, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+    }
+
+    .bar-wrap.xp {
+      height: 12px;
+      border-width: 1.5px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    .bar-fill.hp {
+      background: linear-gradient(90deg, #ff1744, #ff6d00);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.35);
+    }
+
+    .bar-fill.xp {
+      background: linear-gradient(90deg, #00e676, #69f0ae);
+      box-shadow: inset 0 2px 3px rgba(255,255,255,0.4);
+    }
+
+    .bar-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    }
+
+    .hud-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(0,104,55,0.92), rgba(0,62,32,0.92));
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.28);
+      white-space: nowrap;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .coin-pill {
+      background: linear-gradient(180deg, #3e2700, #1f1400);
+      border: 2px solid var(--ss-gold);
+      color: #ffe082;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.92);
+      background: linear-gradient(180deg, #008744, #004d28);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+      transition: transform 0.1s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Boss Bar */
+    #boss-bar-wrap {
+      display: none;
+      width: min(390px, 64vw);
+      margin-top: 2px;
+    }
+    #boss-bar-wrap.active { display: block; }
+    .boss-name {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+      margin-bottom: 2px;
+    }
+
+    /* Zaylie Merchant Alert Button */
+    #zaylie-btn {
+      display: none;
+      pointer-events: auto;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2.5px solid #ffd54f;
+      background: linear-gradient(135deg, #009c4d, #006837);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 0 20px rgba(255, 213, 79, 0.72);
+      cursor: pointer;
+      animation: pulseGold 1.1s infinite ease-in-out;
+    }
+    #zaylie-btn.active { display: inline-flex; }
+
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Weapons Strip */
+    .weapons-strip {
+      display: flex;
+      gap: 5px;
+      margin-top: 2px;
+      flex-wrap: nowrap;
+    }
+    .w-slot {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, rgba(0,87,45,0.88), rgba(0,40,20,0.88));
+      border: 1.5px solid rgba(255,255,255,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    }
+    .w-slot span.lv {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      background: var(--ss-gold);
+      color: #111;
+      font-size: 8px;
+      font-weight: 900;
+      border-radius: 4px;
+      padding: 0 3px;
+      line-height: 11px;
+    }
+
+    /* Touch Controls */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .joystick-zone {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(0, 77, 40, 0.2);
+      border: 2.5px dashed rgba(0, 104, 55, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px;
+      pointer-events: none;
+    }
+
+    .joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #81c784);
+      border: 3px solid var(--ss-green);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transform: translate(0, 0);
+    }
+
+    .action-btns {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: auto;
+      padding-bottom: 4px;
+    }
+
+    .act-btn {
+      position: relative;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      color: #fff;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+      touch-action: none;
+      transition: transform 0.08s;
+      overflow: hidden;
+    }
+    .act-btn:active, .act-btn.pressed { transform: scale(0.9); }
+
+    .act-btn.dash {
+      width: 66px;
+      height: 66px;
+      background: radial-gradient(circle at 30% 30%, #26c6da, #00695c);
+      font-size: 11px;
+    }
+    .act-btn.bonk {
+      width: 86px;
+      height: 86px;
+      background: radial-gradient(circle at 30% 30%, #00e676, #006837);
+      font-size: 13px;
+    }
+    .act-btn .cd-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      transform-origin: bottom;
+      transform: scaleY(0);
+      pointer-events: none;
+    }
+    .act-btn .icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
+    .act-btn.bonk .icon { font-size: 24px; }
+
+    /* Toast banner */
+    #toast {
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: linear-gradient(180deg, rgba(0,80,40,0.96), rgba(0,45,22,0.96));
+      border: 2px solid #ffd54f;
+      color: #fff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 25;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.38);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Boss Dramatic Banner */
+    #boss-banner {
+      position: absolute;
+      top: 34%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: linear-gradient(90deg, transparent, rgba(160,0,30,0.92), transparent);
+      color: #fff;
+      padding: 12px 48px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 30;
+      width: 100%;
+    }
+    #boss-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #boss-banner h3 {
+      margin: 0;
+      font-size: clamp(20px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.5);
+    }
+    #boss-banner p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffe082;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 24, 12, 0.8);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+    .modal-backdrop.active { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f6fcf8 0%, #def2e6 100%);
+      color: #0b2e1b;
+      border: 4px solid var(--ss-green);
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: 0 20px 46px rgba(0,0,0,0.48);
+    }
+
+    .modal-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .modal-title h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--ss-green);
+    }
+
+    /* Start Screen */
+    .start-card {
+      max-width: 600px;
+      text-align: center;
+      background: linear-gradient(155deg, #008744 0%, #004d28 100%);
+      color: #fff;
+      border: 4px solid #fff;
+    }
+    .ss-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ss-green);
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    }
+    .start-title {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 900;
+      line-height: 1.04;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.28);
+    }
+    .start-sub {
+      margin: 0 auto 14px;
+      max-width: 460px;
+      font-size: 13px;
+      color: #d7f3e3;
+      line-height: 1.4;
+    }
+    .start-features {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .feat-chip {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.34);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #ffca28, #ff9800);
+      color: #1c2b1e;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      padding: 12px 30px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      transition: transform 0.1s;
+    }
+    .primary-btn:active { transform: scale(0.95); }
+    .primary-btn.green {
+      background: linear-gradient(180deg, #00b159, #006837);
+      color: #fff;
+      padding: 9px 20px;
+      font-size: 14px;
+    }
+    .primary-btn.small {
+      padding: 7px 14px;
+      font-size: 12px;
+      border-width: 2px;
+    }
+
+    /* Upgrade Cards */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .upgrade-card {
+      background: #fff;
+      border: 3px solid var(--ss-mid);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+    .upgrade-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.14); }
+    .upgrade-card:active { transform: scale(0.97); }
+    .upgrade-card.rarity-rare { border-color: var(--ss-rare); }
+    .upgrade-card.rarity-epic { border-color: var(--ss-epic); }
+    .upgrade-card.rarity-legendary { border-color: var(--ss-leg); background: linear-gradient(180deg, #fffdf5, #fff3e0); }
+
+    .u-badge {
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--ss-mid);
+    }
+    .u-badge.rare { background: var(--ss-rare); }
+    .u-badge.epic { background: var(--ss-epic); }
+    .u-badge.legendary { background: var(--ss-leg); }
+    .u-badge.weapon { background: var(--ss-green); }
+
+    .u-icon { font-size: 32px; line-height: 1; margin: 2px 0; }
+    .u-name { font-size: 14px; font-weight: 900; color: #0b2e1b; }
+    .u-desc { font-size: 11px; color: #355844; line-height: 1.3; flex: 1; }
+    .u-level {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ss-green);
+      background: var(--ss-mint);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Zaylie Shop */
+    .zaylie-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, #007a3f, #004724);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      border: 2px solid #ffd54f;
+    }
+    .zaylie-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #e8f5ee;
+      border: 3px solid #ffd54f;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .zaylie-speech { flex: 1; }
+    .zaylie-name { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; color: #ffe082; }
+    .zaylie-quote { font-size: 12px; color: #e8f5ee; margin-top: 2px; line-height: 1.3; }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 640px) {
+      .shop-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .shop-item {
+      background: #fff;
+      border: 2.5px solid #cfd8dc;
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+    .shop-item.rare { border-color: var(--ss-rare); }
+    .shop-item.epic { border-color: var(--ss-epic); }
+    .shop-item.legendary { border-color: var(--ss-leg); background: linear-gradient(180deg, #fffdf4, #ffecb3); }
+    .shop-item.sold { opacity: 0.45; filter: grayscale(0.6); }
+
+    .buy-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ss-green);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .buy-btn:disabled { background: #9e9e9e; cursor: not-allowed; }
+    .shop-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+    /* Rotate phone overlay */
+    #rotate-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--ss-dark);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 100;
+      padding: 24px;
+      gap: 14px;
+    }
+    @media (orientation: portrait) and (max-width: 720px) {
+      #rotate-overlay.enabled { display: flex; }
+    }
+    .phone-icon {
+      width: 56px;
+      height: 92px;
+      border: 4px solid #fff;
+      border-radius: 12px;
+      position: relative;
+      animation: tiltPhone 2s infinite ease-in-out;
+    }
+    .phone-icon::after {
+      content: '';
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ss-bright);
+    }
+    @keyframes tiltPhone {
+      0%, 30% { transform: rotate(0deg); }
+      60%, 100% { transform: rotate(-90deg); }
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .s-box {
+      background: #fff;
+      border: 2px solid #c8e6c9;
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .s-val { font-size: 18px; font-weight: 900; color: var(--ss-green); }
+    .s-lbl { font-size: 10px; font-weight: 700; color: #4f6f5b; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="bar-wrap">
+            <div class="bar-fill hp" id="hp-fill" style="width:100%"></div>
+            <div class="bar-text" id="hp-text">100 / 100</div>
+          </div>
+          <div class="bar-wrap xp">
+            <div class="bar-fill xp" id="xp-fill" style="width:0%"></div>
+            <div class="bar-text" id="xp-text">LV 1</div>
+          </div>
+          <div class="weapons-strip" id="weapons-strip"></div>
+        </div>
+
+        <div class="hud-center">
+          <div class="stat-pill">
+            <span id="timer-text">00:00</span>
+            <span>•</span>
+            <span id="wave-text">W1</span>
+            <span>•</span>
+            <span id="boss-prog-text">B0/5</span>
+            <span>•</span>
+            <span id="kills-text">0</span>👓
+          </div>
+          <div id="boss-bar-wrap">
+            <div class="boss-name" id="boss-name">MEGA-KAREN</div>
+            <div class="bar-wrap" style="height:13px; border-color:#ffd54f;">
+              <div class="bar-fill hp" id="boss-fill" style="width:100%; background:linear-gradient(90deg,#d50000,#ff4081);"></div>
+            </div>
+          </div>
+          <button id="zaylie-btn" type="button">🛍️ ZAYLIE'S CART OPEN!</button>
+        </div>
+
+        <div class="hud-right">
+          <div class="coin-pill">🪙 $<span id="coin-text">0</span></div>
+          <button class="icon-btn" id="mute-btn" type="button" aria-label="Toggle sound">🔊</button>
+          <button class="icon-btn" id="pause-btn" type="button" aria-label="Pause">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="joystick-zone" id="joystick-zone">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+
+        <div class="action-btns">
+          <button class="act-btn dash" id="dash-btn" type="button">
+            <div class="cd-overlay" id="dash-cd"></div>
+            <span class="icon">💨</span>
+            <span>DASH</span>
+          </button>
+          <button class="act-btn bonk" id="bonk-btn" type="button">
+            <div class="cd-overlay" id="bonk-cd"></div>
+            <span class="icon">💥</span>
+            <span>BONK</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="boss-banner">
+      <h3 id="boss-banner-title">⚠️ BOSS INCOMING</h3>
+      <p id="boss-banner-sub">Defeat them to unlock Zaylie's Rare Cart!</p>
+    </div>
+
+    <!-- Start Screen -->
+    <div class="modal-backdrop active" id="start-modal">
+      <div class="modal-card start-card">
+        <div class="ss-logo-badge">
+          <svg width="24" height="14" viewBox="0 0 24 14" fill="none">
+            <ellipse cx="7" cy="7" rx="6" ry="5.5" fill="#006837"/>
+            <ellipse cx="17" cy="7" rx="6" ry="5.5" fill="#008744"/>
+          </svg>
+          SPECSAVERS STORE #404
+        </div>
+        <h1 class="start-title">MEGABONK:<br/>OPTICAL RUSH</h1>
+        <p class="start-sub">Fight across a full <strong>Specsavers Store</strong> floorplan—Showroom, Frame Racks, Dispense Desks with HICAPS, Pre-Test Rooms, Optom Rooms & Staff Room! Survive <strong>5 bosses</strong> (Karen, Junkie, Tina, Brando & ???) with automatic <strong>checkpoints saved on every level-up</strong>.</p>
+        <div class="start-features">
+          <span class="feat-chip">🏬 Real Store Floorplan</span>
+          <span class="feat-chip">💾 Auto-Save on Level Up</span>
+          <span class="feat-chip">👑 5 Escalating Bosses</span>
+          <span class="feat-chip">🛍️ Zaylie's Rare Shop</span>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; align-items:center;">
+          <button class="primary-btn" id="continue-btn" type="button" style="display:none; background:linear-gradient(180deg,#00e676,#00a152); color:#072a17;">💾 CONTINUE SHIFT</button>
+          <button class="primary-btn" id="start-btn" type="button">▶ NEW SHIFT</button>
+        </div>
+        <div style="margin-top:10px; font-size:11px; color:#b9e8cb;">Desktop: WASD / Arrows • Space = Bonk • Shift = Dash</div>
+      </div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div class="modal-backdrop" id="level-modal">
+      <div class="modal-card">
+        <div class="modal-title">
+          <h2>👓 LEVEL UP! Choose an Upgrade</h2>
+          <span class="u-level" id="lvl-badge">LV 2</span>
+        </div>
+        <div class="cards-grid" id="level-cards"></div>
+      </div>
+    </div>
+
+    <!-- Zaylie Merchant Modal -->
+    <div class="modal-backdrop" id="zaylie-modal">
+      <div class="modal-card">
+        <div class="zaylie-header">
+          <div class="zaylie-avatar">
+            <svg viewBox="0 0 80 80" width="64" height="64">
+              <rect width="80" height="80" fill="#d9f2e4"/>
+              <circle cx="40" cy="30" r="21" fill="#5d3a24"/>
+              <circle cx="56" cy="20" r="9" fill="#4a2c1b"/>
+              <path d="M14 80 C16 58, 64 58, 66 80 Z" fill="#006837"/>
+              <path d="M32 59 L40 70 L48 59" fill="#e8f5ee"/>
+              <rect x="44" y="67" width="16" height="7" rx="2" fill="#ffd54f" stroke="#004d28" stroke-width="1"/>
+              <rect x="35" y="48" width="10" height="12" rx="4" fill="#f3c6a5"/>
+              <ellipse cx="40" cy="35" rx="15" ry="17" fill="#f6cfb2"/>
+              <path d="M25 32 Q32 16 55 28 Q48 16 32 18 Q24 22 25 32 Z" fill="#5d3a24"/>
+              <circle cx="34" cy="35" r="2.2" fill="#2e1f16"/>
+              <circle cx="46" cy="35" r="2.2" fill="#2e1f16"/>
+              <rect x="27" y="29" width="12" height="11" rx="3" fill="rgba(255,255,255,0.28)" stroke="#3e2723" stroke-width="2.2"/>
+              <rect x="41" y="29" width="12" height="11" rx="3" fill="rgba(255,255,255,0.28)" stroke="#3e2723" stroke-width="2.2"/>
+              <line x1="39" y1="34" x2="41" y2="34" stroke="#3e2723" stroke-width="2.2"/>
+              <ellipse cx="30" cy="42" rx="3" ry="1.6" fill="#ef9a9a" opacity="0.7"/>
+              <ellipse cx="50" cy="42" rx="3" ry="1.6" fill="#ef9a9a" opacity="0.7"/>
+              <path d="M35 44 Q40 49 45 44" fill="none" stroke="#8d4a3a" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="zaylie-speech">
+            <div class="zaylie-name">⭐ ZAYLIE — Senior Dispenser & Rare Merch</div>
+            <div class="zaylie-quote" id="zaylie-quote">"Don't tell the store manager I'm selling these rare frames out the back!"</div>
+          </div>
+          <div class="coin-pill">🪙 $<span id="shop-coin-text">0</span></div>
+        </div>
+
+        <div class="shop-grid" id="shop-grid"></div>
+
+        <div class="shop-footer">
+          <button class="primary-btn small" id="reroll-btn" type="button">🎲 Reroll ($25)</button>
+          <button class="primary-btn green" id="close-shop-btn" type="button">Back to Floor ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div class="modal-backdrop" id="pause-modal">
+      <div class="modal-card start-card" style="max-width:400px;">
+        <h2 style="margin:0 0 8px; font-size:26px;">⏸ Shift Paused</h2>
+        <p style="font-size:13px; color:#d7f3e3; margin:0 0 16px;">Take a quick breather behind the phoropter.</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="primary-btn" id="resume-btn" type="button">▶ Resume</button>
+          <button class="primary-btn green" id="restart-pause-btn" type="button">↻ Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div class="modal-backdrop" id="victory-modal">
+      <div class="modal-card" style="max-width:540px; text-align:center; background:linear-gradient(180deg,#fffde7,#e8f5e9); border-color:#ffb300;">
+        <h2 style="margin:0; font-size:28px; font-weight:900; color:#006837;" id="vic-title">🏆 STORE SAVED!</h2>
+        <p style="margin:6px 0 0; font-size:13px; color:#355844;" id="vic-sub">You and Zaylie survived Karen, Junkie, Tina, Brando & the Mystery Final Boss!</p>
+        <div class="summary-stats">
+          <div class="s-box"><div class="s-val" id="vic-time">00:00</div><div class="s-lbl">Time</div></div>
+          <div class="s-box"><div class="s-val" id="vic-kills">0</div><div class="s-lbl">Bonked</div></div>
+          <div class="s-box"><div class="s-val" id="vic-lvl">1</div><div class="s-lbl">Level</div></div>
+          <div class="s-box"><div class="s-val" id="vic-coins">$0</div><div class="s-lbl">Coins</div></div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="primary-btn" id="endless-btn" type="button">♾ Endless Shift</button>
+          <button class="primary-btn green" id="vic-restart-btn" type="button">↻ Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div class="modal-backdrop" id="gameover-modal">
+      <div class="modal-card" style="max-width:520px; text-align:center;">
+        <h2 style="margin:0; font-size:28px; font-weight:900; color:#b71c1c;">😵 SHOULD'VE GONE TO SPECSAVERS!</h2>
+        <p style="margin:6px 0 0; font-size:13px; color:#355844;" id="go-reason">The customer queue finally overwhelmed the store floor.</p>
+        <div class="summary-stats">
+          <div class="s-box"><div class="s-val" id="go-time">00:00</div><div class="s-lbl">Time</div></div>
+          <div class="s-box"><div class="s-val" id="go-kills">0</div><div class="s-lbl">Bonked</div></div>
+          <div class="s-box"><div class="s-val" id="go-lvl">1</div><div class="s-lbl">Level</div></div>
+          <div class="s-box"><div class="s-val" id="go-coins">$0</div><div class="s-lbl">Coins</div></div>
+        </div>
+        <button class="primary-btn" id="retry-btn" type="button">▶ CLOCK BACK IN</button>
+      </div>
+    </div>
+
+    <!-- Portrait Rotate Prompt -->
+    <div id="rotate-overlay" class="enabled">
+      <div class="phone-icon"></div>
+      <h2 style="margin:0; font-size:22px;">Rotate to Landscape</h2>
+      <p style="margin:0; max-width:280px; font-size:13px; color:#c8e6c9;">Specsavers Megabonk is designed to be played sideways with both thumbs!</p>
+      <button class="primary-btn small" id="ignore-rotate-btn" type="button">Play Anyway</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================
+      // CANVAS & VIEWPORT SETUP
+      // ============================
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, DPR = 1;
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+      resize();
+
+      document.getElementById('ignore-rotate-btn').addEventListener('click', () => {
+        document.getElementById('rotate-overlay').classList.remove('enabled');
+      });
+
+      // ============================
+      // AUDIO SYNTH (Web Audio API)
+      // ============================
+      let audioCtx = null;
+      let muted = false;
+
+      function unlockAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, dur, type = 'sine', vol = 0.08, slideTo = null) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      const SFX = {
+        jump: () => playTone(260, 0.14, 'triangle', 0.08, 520),
+        bonk: () => {
+          playTone(130, 0.24, 'sawtooth', 0.14, 34);
+          playTone(230, 0.13, 'square', 0.06, 55);
+        },
+        dash: () => playTone(560, 0.12, 'triangle', 0.07, 190),
+        hit: () => playTone(310 + Math.random() * 110, 0.05, 'square', 0.025, 130),
+        xp: () => playTone(680 + Math.min(400, state.combo * 16), 0.065, 'sine', 0.038, 920),
+        coin: () => {
+          playTone(988, 0.06, 'sine', 0.055);
+          setTimeout(() => playTone(1319, 0.12, 'sine', 0.055), 55);
+        },
+        hurt: () => playTone(135, 0.18, 'sawtooth', 0.1, 68),
+        levelUp: () => {
+          [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, 0.18, 'triangle', 0.08), i * 75));
+        },
+        shopBell: () => {
+          playTone(880, 0.18, 'sine', 0.08);
+          setTimeout(() => playTone(1174, 0.28, 'sine', 0.08), 110);
+        },
+        buy: () => {
+          playTone(740, 0.08, 'triangle', 0.07);
+          setTimeout(() => playTone(1110, 0.18, 'triangle', 0.08), 65);
+        },
+        boss: () => {
+          [165, 120, 165, 110].forEach((n, i) => setTimeout(() => playTone(n, 0.24, 'sawtooth', 0.095, n * 0.78), i * 210));
+        },
+        victory: () => {
+          [523, 659, 784, 1046, 1319].forEach((n, i) => setTimeout(() => playTone(n, 0.26, 'triangle', 0.09), i * 110));
+        }
+      };
+
+      document.getElementById('mute-btn').addEventListener('click', () => {
+        unlockAudio();
+        muted = !muted;
+        document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
+      });
+
+      // ============================
+      // WORLD, OBSTACLES & DATA
+      // ============================
+      const WORLD_W = 2600;
+      const WORLD_H = 1760;
+
+      const WEAPON_DEFS = {
+        sunnies: { id: 'sunnies', name: 'Sunnies', icon: '🕶️', desc: 'Polarized Aviator shades that boomerang out & back.' },
+        wipe: { id: 'wipe', name: 'Lens Wipe', icon: '🧽', desc: 'Spinning stitched microfiber cloth boomerang.' },
+        laser: { id: 'laser', name: 'Autorefractor', icon: '🔦', desc: 'Precision emerald optical laser bolt with reticle flare.' },
+        orbit: { id: 'orbit', name: 'Designer Frames', icon: '👓', desc: 'Orbiting tortoiseshell & gold specs that bonk crowds.' },
+        snellen: { id: 'snellen', name: 'Snellen Wave', icon: '🔤', desc: 'Giant crisp E-F-P eye chart shockwave ring.' },
+        drops: { id: 'drops', name: 'Eye-Drop Splash', icon: '💧', desc: 'Aqua tear-drop pools that chill & slow enemies.' },
+        phoropter: { id: 'phoropter', name: 'Phoropter Pulse', icon: '🎯', desc: 'Rotating optical dial blasting rainbow prism shards.' }
+      };
+
+      const UPGRADE_POOL = [
+        { id: 'w_sunnies', type: 'weapon', weaponId: 'sunnies', name: 'Sunnies', icon: '🕶️', rarity: 'weapon', desc: 'More polarized shades, wider curve, bigger crit glint.' },
+        { id: 'w_wipe', type: 'weapon', weaponId: 'wipe', name: 'Lens Wipe', icon: '🧽', rarity: 'weapon', desc: 'More cloths, bigger spin, faster boomerang return.' },
+        { id: 'w_laser', type: 'weapon', weaponId: 'laser', name: 'Autorefractor', icon: '🔦', rarity: 'weapon', desc: 'Extra emerald laser beams with higher pierce.' },
+        { id: 'w_orbit', type: 'weapon', weaponId: 'orbit', name: 'Designer Frames', icon: '👓', rarity: 'weapon', desc: 'Adds another orbiting pair of luxury specs.' },
+        { id: 'w_snellen', type: 'weapon', weaponId: 'snellen', name: 'Snellen Wave', icon: '🔤', rarity: 'weapon', desc: 'Wider crisp eye-chart blast & longer slow.' },
+        { id: 'w_drops', type: 'weapon', weaponId: 'drops', name: 'Eye-Drop Splash', icon: '💧', rarity: 'weapon', desc: 'More bubbling aqua splash pools on the floor.' },
+        { id: 'w_phoropter', type: 'weapon', weaponId: 'phoropter', name: 'Phoropter Pulse', icon: '🎯', rarity: 'weapon', desc: 'Fires more spinning rainbow prism shards.' },
+        { id: 'p_crit', type: 'passive', stat: 'crit', name: '20/20 Vision', icon: '🦅', rarity: 'rare', desc: '+12% Crit Chance & +25% Crit Damage.' },
+        { id: 'p_haste', type: 'passive', stat: 'haste', name: 'Express Dispense', icon: '⚡', rarity: 'rare', desc: '+15% Attack Speed on all optical gear.' },
+        { id: 'p_speed', type: 'passive', stat: 'speed', name: 'Comfy Crocs', icon: '👟', rarity: 'common', desc: '+14% Move Speed around the store.' },
+        { id: 'p_bonk', type: 'passive', stat: 'bonk', name: 'Mega Knees', icon: '💥', rarity: 'epic', desc: '+28% Bonk Slam radius & +35% Slam damage.' },
+        { id: 'p_hp', type: 'passive', stat: 'hp', name: 'Thick Lenses', icon: '🛡️', rarity: 'common', desc: '+25 Max HP and heal +30 HP now.' },
+        { id: 'p_magnet', type: 'passive', stat: 'magnet', name: 'Magnet Frame', icon: '🧲', rarity: 'rare', desc: '+40% XP & Coin pickup radius.' },
+        { id: 'p_greed', type: 'passive', stat: 'greed', name: 'Loyalty Card', icon: '💳', rarity: 'epic', desc: '+25% Coin drops & +20% XP gain.' }
+      ];
+
+      const ZAYLIE_QUOTES = [
+        "\"Don't tell the manager I discounted these rare frames!\"",
+        "\"Mega-Karen is outside... grab something strong!\"",
+        "\"I heard a rumor about a secret boss in the top-left corner...\"",
+        "\"Freshly polished stock, straight from the back lab!\"",
+        "\"Need a coffee or a Titanium frame? I've got both!\"",
+        "\"Tell everyone Zaylie kept the store standing!\""
+      ];
+
+      const ZAYLIE_ITEMS = [
+        { id: 'tea', name: 'Breakroom Tea', icon: '☕', rarity: 'common', price: 25, desc: 'Heal 50 HP immediately.', apply: () => { healPlayer(50); } },
+        { id: 'espresso', name: "Zaylie's Espresso", icon: '🥤', rarity: 'rare', price: 55, desc: '+20% Attack Speed & heal 30 HP.', apply: () => { player.haste += 0.2; healPlayer(30); } },
+        { id: 'zeiss', name: 'Super Coating', icon: '✨', rarity: 'epic', price: 85, desc: '+30% All Weapon & Bonk Damage.', apply: () => { player.dmgMult += 0.3; } },
+        { id: 'titanium', name: 'Titanium Rimless', icon: '💎', rarity: 'legendary', price: 120, desc: '+25% Crit Chance, +15% Speed, +20% Dmg.', apply: () => { player.critChance += 0.25; player.speedMult += 0.15; player.dmgMult += 0.2; } },
+        { id: 'bonkboots', name: 'Golden Bonk Boots', icon: '🥾', rarity: 'legendary', price: 130, desc: '+50% Bonk Slam radius & +65% Dmg + echo!', apply: () => { player.bonkRadiusMult += 0.5; player.bonkDmgMult += 0.65; player.echoBonk = true; } },
+        { id: 'bluelight', name: 'Blue-Light Shield', icon: '🔷', rarity: 'epic', price: 75, desc: '+50 Max HP, full heal, & +15% Armor.', apply: () => { player.maxHp += 50; player.armor += 0.15; healPlayer(player.maxHp); } },
+        { id: 'bogo', name: 'BOGO Coupon', icon: '🎟️', rarity: 'epic', price: 70, desc: '+50% Coin drops from every customer.', apply: () => { player.coinMult += 0.5; } },
+        { id: 'monocle', name: 'Magnet Monocle', icon: '🧐', rarity: 'rare', price: 50, desc: '+75% XP & Coin magnet pull radius.', apply: () => { player.magnetRadius *= 1.75; } },
+        { id: 'mystery', name: 'Mystery Frame Box', icon: '🎁', rarity: 'rare', price: 65, desc: 'Upgrades 2 random active weapons!', apply: () => {
+          const keys = Object.keys(player.weapons);
+          for (let i = 0; i < 2; i++) {
+            const k = keys[Math.floor(Math.random() * keys.length)] || 'wipe';
+            addWeaponLevel(k);
+          }
+          showToast('🎁 Mystery Box upgraded 2 weapons!');
+        }},
+        { id: 'vial_gold', name: 'Golden Phoropter', icon: '🧪', rarity: 'legendary', price: 110, desc: 'Unlocks Phoropter Pulse + +25% Haste!', apply: () => { addWeaponLevel('phoropter'); player.haste += 0.25; } }
+      ];
+
+      // Distinct Regular Customers
+      const CUSTOMER_TYPES = {
+        squinter: { name: 'Squinting Shopper', hp: 30, speed: 78, dmg: 8, r: 16, xp: 7, coins: 2, body: '#43a047', skin: '#f5cfa0', hair: '#4e342e' },
+        driver:   { name: 'No-Specs Driver',   hp: 40, speed: 138, dmg: 12, r: 17, xp: 10, coins: 3, body: '#fb8c00', skin: '#ecc093', hair: '#d32f2f' },
+        browser:  { name: 'Frame Browser',     hp: 62, speed: 62, dmg: 11, r: 18, xp: 12, coins: 5, body: '#3949ab', skin: '#f0c49a', hair: '#263238' },
+        granny:   { name: 'Lost-Glasses Granny', hp: 120, speed: 46, dmg: 14, r: 21, xp: 18, coins: 8, body: '#8e24aa', skin: '#f2ccb0', hair: '#eceff1' },
+        karen:    { name: 'Refund Karen',      hp: 68, speed: 68, dmg: 12, r: 17, xp: 15, coins: 7, body: '#e91e63', skin: '#f7d1b4', hair: '#ffca28', ranged: true },
+        junkie:   { name: 'Frame Junkie',      hp: 52, speed: 126, dmg: 13, r: 16, xp: 14, coins: 6, body: '#37474f', skin: '#d9c3b0', hair: '#4a148c', erratic: true }
+      };
+
+      // 3 Unique Bosses: Mega-Karen -> Frame Junkie -> Final Boss Shayla
+      const BOSS_DEFS = [
+        {
+          id: 'boss_karen', name: '1/5 • MEGA-KAREN', title: '⚠️ BOSS 1/5: MEGA-KAREN',
+          sub: '"I WANT TO SPEAK TO THE OPTOMETRIST!"',
+          hp: 1050, speed: 58, dmg: 18, r: 42, xp: 160, coins: 80,
+          barColor: 'linear-gradient(90deg,#d81b60,#ff80ab)',
+          body: '#c2185b', skin: '#f6d0b4', hair: '#ffca28', bossType: 'karen'
+        },
+        {
+          id: 'boss_junkie', name: '2/5 • THE FRAME JUNKIE', title: '⚠️ BOSS 2/5: THE FRAME JUNKIE',
+          sub: '"Just one more micro-fibre wipe, man!!"',
+          hp: 1650, speed: 92, dmg: 22, r: 44, xp: 240, coins: 120,
+          barColor: 'linear-gradient(90deg,#4a148c,#76ff03)',
+          body: '#263238', skin: '#d2c2b2', hair: '#6a1b9a', bossType: 'junkie'
+        },
+        {
+          id: 'boss_tina', name: '3/5 • TINA (APPT CHAOS)', title: '⚠️ BOSS 3/5: TINA',
+          sub: '"YOUR APPOINTMENT WAS 10 MINUTES AGO!"',
+          hp: 2250, speed: 70, dmg: 24, r: 45, xp: 300, coins: 150,
+          barColor: 'linear-gradient(90deg,#00838f,#26c6da,#ffeb3b)',
+          body: '#00838f', skin: '#f3c6a5', hair: '#5d4037', bossType: 'tina'
+        },
+        {
+          id: 'boss_brando', name: '4/5 • BRANDO', title: '🎀 BOSS 4/5: BRANDO!',
+          sub: 'Armed with baby girl dresses, bows, bottles & plushies!',
+          hp: 5500, speed: 82, dmg: 25, r: 46, xp: 360, coins: 200,
+          barColor: 'linear-gradient(90deg,#f06292,#ba68c8,#ffd54f)',
+          body: '#f48fb1', skin: '#f3c6a5', hair: '#5d4037', bossType: 'brando'
+        },
+        {
+          id: 'boss_shayla', name: '5/5 • ??? MYSTERY FINAL BOSS', title: '❓ FINAL BOSS (5/5): ???',
+          sub: 'A shadowy figure enters from the front doors...',
+          hp: 10800, speed: 76, dmg: 28, r: 52, xp: 600, coins: 300,
+          barColor: 'linear-gradient(90deg,#263238,#7e57c2,#ffd54f)',
+          body: '#263238', skin: '#263238', hair: '#111111', bossType: 'shayla', isFinal: true, revealed: false
+        }
+      ];
+
+      // Authentic Specsavers Store Floorplan Obstacles (wide open walkways, jumpable when z > 28!)
+      const obstacles = [
+        // OPTOM ROOMS (Top Row — Exam chairs & phoropter units inside open-door rooms)
+        { kind: 'optom_chair', x: 320, y: 240, r: 30, label: 'OPTOM 1' },
+        { kind: 'optom_chair', x: 820, y: 240, r: 30, label: 'OPTOM 2' },
+        { kind: 'optom_chair', x: 1320, y: 240, r: 30, label: 'OPTOM 3' },
+
+        // STAFF ROOM (Top Right — Kitchenette counter & break table)
+        { kind: 'staff_counter', x: 2140, y: 150, w: 300, h: 48, label: 'STAFF KITCHEN ☕' },
+        { kind: 'staff_table', x: 2100, y: 360, r: 44, label: 'BREAK TABLE' },
+        { kind: 'sofa', x: 2380, y: 360, w: 58, h: 140, label: 'LOUNGE' },
+
+        // PRE-TEST ROOMS (Left Wing — Autorefractor & Tonometry desks)
+        { kind: 'kiosk', x: 230, y: 740, r: 38, label: 'PRE-TEST 1' },
+        { kind: 'kiosk', x: 230, y: 1020, r: 38, label: 'PRE-TEST 2' },
+        { kind: 'kiosk', x: 230, y: 1300, r: 38, label: 'VISUAL FIELD' },
+
+        // MAIN RETAIL SHOWROOM — Frame Display Racks (spacious aisles!)
+        { kind: 'rack', x: 760, y: 720, w: 195, h: 48, label: 'DESIGNER FRAMES' },
+        { kind: 'rack', x: 1180, y: 720, w: 195, h: 48, label: '2 FOR 1 WALL' },
+        { kind: 'rack', x: 1600, y: 720, w: 195, h: 48, label: 'SUNNIES $199' },
+        { kind: 'rack', x: 760, y: 1020, w: 195, h: 48, label: 'TITANIUM LINE' },
+        { kind: 'rack', x: 1600, y: 1020, w: 195, h: 48, label: 'KIDS & TEENS' },
+
+        // Contact Lens Display Tower in center plaza
+        { kind: 'tower', x: 1180, y: 1020, r: 42 },
+
+        // DISPENSE DESKS & HICAPS TERMINALS (Lower-right & Lower-left near entrance!)
+        { kind: 'dispense', x: 760, y: 1400, w: 220, h: 62, label: 'DISPENSE DESK 1' },
+        { kind: 'dispense', x: 1620, y: 1400, w: 220, h: 62, label: 'DISPENSE DESK 2' },
+        { kind: 'dispense', x: 2180, y: 1100, w: 200, h: 60, label: 'HICAPS & PICKUP' }
+      ];
+
+      // ============================
+      // SAVE / CHECKPOINT SYSTEM
+      // ============================
+      const SAVE_KEY = 'specsavers_megabonk_save_v2';
+
+      function saveCheckpoint(silent = false) {
+        try {
+          const data = {
+            level: player.level,
+            xp: player.xp,
+            nextXp: player.nextXp,
+            hp: Math.max(Math.round(player.hp), Math.round(player.maxHp * 0.6)),
+            maxHp: player.maxHp,
+            coins: state.coins,
+            wave: state.wave,
+            time: state.time,
+            kills: state.kills,
+            bossIndex: state.bossActive ? Math.max(0, state.bossIndex - 1) : state.bossIndex,
+            weapons: { ...player.weapons },
+            passives: { ...player.passives },
+            stats: {
+              speedMult: player.speedMult, dmgMult: player.dmgMult, haste: player.haste,
+              critChance: player.critChance, critMult: player.critMult, armor: player.armor,
+              coinMult: player.coinMult, xpMult: player.xpMult, magnetRadius: player.magnetRadius,
+              bonkRadiusMult: player.bonkRadiusMult, bonkDmgMult: player.bonkDmgMult, echoBonk: player.echoBonk
+            }
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+          refreshContinueButton();
+          if (!silent) showToast(`💾 Checkpoint saved! (Lv.${player.level} • Boss ${data.bossIndex}/5)`);
+        } catch (e) {}
+      }
+
+      function loadCheckpointData() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function clearCheckpoint() {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        refreshContinueButton();
+      }
+
+      function refreshContinueButton() {
+        const btn = document.getElementById('continue-btn');
+        if (!btn) return;
+        const d = loadCheckpointData();
+        if (d && d.level >= 1) {
+          btn.style.display = 'inline-flex';
+          btn.textContent = `💾 CONTINUE (LV ${d.level} • B${d.bossIndex}/5)`;
+        } else {
+          btn.style.display = 'none';
+        }
+      }
+
+      function continueFromCheckpoint() {
+        const d = loadCheckpointData();
+        if (!d) { resetGame(); return; }
+        resetGame(true);
+        player.level = d.level || 1;
+        player.xp = d.xp || 0;
+        player.nextXp = d.nextXp || 40;
+        player.maxHp = d.maxHp || 100;
+        player.hp = Math.min(player.maxHp, d.hp || player.maxHp);
+        player.weapons = d.weapons && Object.keys(d.weapons).length ? { ...d.weapons } : { sunnies: 1 };
+        player.passives = d.passives ? { ...d.passives } : {};
+        if (d.stats) Object.assign(player, d.stats);
+        state.coins = d.coins || 0;
+        state.wave = d.wave || 1;
+        state.time = d.time || 0;
+        state.kills = d.kills || 0;
+        state.bossIndex = Math.min(BOSS_DEFS.length - 1, d.bossIndex || 0);
+        state.nextBossTime = state.time + 28;
+        updateWeaponsStrip();
+        updateHUD();
+        showToast(`💾 Resumed Lv.${player.level} checkpoint! Next: Boss ${state.bossIndex + 1}/5`);
+      }
+
+      // ============================
+      // GAME STATE
+      // ============================
+      let state = {
+        mode: 'menu',
+        time: 0,
+        wave: 1,
+        kills: 0,
+        coins: 0,
+        combo: 0,
+        comboTimer: 0,
+        spawnTimer: 0,
+        bossIndex: 0,
+        nextBossTime: 42,
+        bossActive: null,
+        brandoSpawned: false,
+        endless: false,
+        shake: 0,
+        hitstop: 0,
+        camX: WORLD_W / 2,
+        camY: WORLD_H / 2,
+        zaylie: { active: false, x: WORLD_W / 2, y: WORLD_H / 2 - 200, timer: 0, nextSpawn: 28, stock: [], rerollCost: 25 }
+      };
+
+      let player = {};
+      let enemies = [];
+      let projectiles = [];
+      let enemyBullets = [];
+      let toxicPools = [];
+      let orbs = [];
+      let puddles = [];
+      let particles = [];
+      let floats = [];
+      let shockwaves = [];
+      let afterimages = [];
+
+      function resetGame(keepSave = false) {
+        player = {
+          x: WORLD_W / 2, y: WORLD_H / 2,
+          vx: 0, vy: 0, z: 0, vz: 0, facing: 1, r: 18,
+          hp: 100, maxHp: 100,
+          xp: 0, nextXp: 38, level: 1,
+          speed: 235, speedMult: 1,
+          dmgMult: 1, haste: 1,
+          critChance: 0.14, critMult: 1.75,
+          armor: 0, coinMult: 1, xpMult: 1,
+          magnetRadius: 125,
+          bonkRadiusMult: 1, bonkDmgMult: 1, echoBonk: false,
+          bonkCd: 0, bonkMaxCd: 1.1,
+          dashCd: 0, dashMaxCd: 1.75, dashTimer: 0,
+          invuln: 0, hurtFlash: 0,
+          orbitAngle: 0,
+          weapons: { sunnies: 1 },
+          wTimers: { sunnies: 0, wipe: 0, laser: 0, snellen: 0, drops: 0, phoropter: 0 },
+          passives: {},
+          walkPhase: 0
+        };
+        enemies = [];
+        projectiles = [];
+        enemyBullets = [];
+        toxicPools = [];
+        orbs = [];
+        puddles = [];
+        particles = [];
+        floats = [];
+        shockwaves = [];
+        afterimages = [];
+
+        state = {
+          mode: 'playing',
+          time: 0, wave: 1, kills: 0, coins: 0,
+          combo: 0, comboTimer: 0,
+          spawnTimer: 0.2,
+          bossIndex: 0,
+          nextBossTime: 40,
+          bossActive: null,
+          brandoSpawned: true,
+          endless: false,
+          shake: 0, hitstop: 0,
+          camX: player.x, camY: player.y,
+          zaylie: { active: false, x: WORLD_W / 2 + 220, y: WORLD_H / 2 - 140, timer: 0, nextSpawn: 28, stock: [], rerollCost: 25 }
+        };
+        updateHUD();
+        updateWeaponsStrip();
+        document.getElementById('zaylie-btn').classList.remove('active');
+        document.getElementById('boss-bar-wrap').classList.remove('active');
+        hideAllModals();
+        if (!keepSave) clearCheckpoint();
+        showToast('Shift started! Patrol the store & clear all 5 bosses!');
+      }
+
+      function hideAllModals() {
+        document.querySelectorAll('.modal-backdrop').forEach(el => el.classList.remove('active'));
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+      }
+
+      let bannerTimer = null;
+      function showBossBanner(title, sub) {
+        const b = document.getElementById('boss-banner');
+        document.getElementById('boss-banner-title').textContent = title;
+        document.getElementById('boss-banner-sub').textContent = sub;
+        b.classList.add('show');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => b.classList.remove('show'), 2900);
+      }
+
+      // ============================
+      // OBSTACLE COLLISION HELPER
+      // ============================
+      function resolveObstacles(entity) {
+        for (const ob of obstacles) {
+          if (ob.r) {
+            const dx = entity.x - ob.x, dy = entity.y - ob.y;
+            const d = Math.hypot(dx, dy);
+            const minD = ob.r + entity.r;
+            if (d < minD && d > 0.01) {
+              entity.x = ob.x + (dx / d) * minD;
+              entity.y = ob.y + (dy / d) * minD;
+            }
+          } else {
+            const hw = ob.w / 2, hh = ob.h / 2;
+            const cx = Math.max(ob.x - hw, Math.min(entity.x, ob.x + hw));
+            const cy = Math.max(ob.y - hh, Math.min(entity.y, ob.y + hh));
+            const dx = entity.x - cx, dy = entity.y - cy;
+            const d = Math.hypot(dx, dy);
+            if (d < entity.r) {
+              if (d > 0.001) {
+                entity.x = cx + (dx / d) * entity.r;
+                entity.y = cy + (dy / d) * entity.r;
+              } else {
+                entity.y = ob.y - hh - entity.r;
+              }
+            }
+          }
+        }
+      }
+
+      // ============================
+      // INPUT (KEYBOARD + TOUCH)
+      // ============================
+      const keys = {};
+      window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (state.mode === 'playing') {
+          if (k === ' ') { e.preventDefault(); triggerBonk(); }
+          if (k === 'shift') { e.preventDefault(); triggerDash(); }
+          if (k === 'p' || k === 'escape') togglePause();
+          if (k === 'e' && state.zaylie.active) openZaylieShop();
+        } else if (state.mode === 'paused' && (k === 'p' || k === 'escape')) {
+          togglePause();
+        }
+      });
+      window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+      let joy = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0 };
+      const joyKnob = document.getElementById('joystick-knob');
+
+      canvas.addEventListener('touchstart', e => {
+        unlockAudio();
+        if (state.mode !== 'playing') return;
+        for (const t of e.changedTouches) {
+          if (t.clientX < W * 0.55 && !joy.active) {
+            joy.active = true; joy.id = t.identifier;
+            joy.startX = t.clientX; joy.startY = t.clientY;
+            joy.dx = 0; joy.dy = 0;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (!joy.active) return;
+        for (const t of e.changedTouches) {
+          if (t.identifier === joy.id) {
+            const maxD = 42;
+            let dx = t.clientX - joy.startX, dy = t.clientY - joy.startY;
+            const d = Math.hypot(dx, dy);
+            if (d > maxD) { dx = (dx / d) * maxD; dy = (dy / d) * maxD; }
+            joy.dx = dx / maxD; joy.dy = dy / maxD;
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          }
+        }
+      }, { passive: true });
+
+      function endJoy(e) {
+        for (const t of e.changedTouches) {
+          if (t.identifier === joy.id) {
+            joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      }
+      canvas.addEventListener('touchend', endJoy, { passive: true });
+      canvas.addEventListener('touchcancel', endJoy, { passive: true });
+
+      ['touchstart', 'mousedown'].forEach(evt => {
+        document.getElementById('bonk-btn').addEventListener(evt, e => {
+          e.preventDefault(); e.stopPropagation(); unlockAudio();
+          if (state.mode === 'playing') triggerBonk();
+        });
+        document.getElementById('dash-btn').addEventListener(evt, e => {
+          e.preventDefault(); e.stopPropagation(); unlockAudio();
+          if (state.mode === 'playing') triggerDash();
+        });
+      });
+
+      // ============================
+      // PLAYER ACTIONS
+      // ============================
+      function triggerBonk() {
+        if (player.z > 0) {
+          player.vz = -940;
+          playTone(300, 0.08, 'triangle', 0.07, 100);
+          return;
+        }
+        if (player.bonkCd > 0) return;
+        player.z = 2;
+        player.vz = 480;
+        player.bonkCd = player.bonkMaxCd / Math.min(2.2, player.haste);
+        SFX.jump();
+        spawnBurst(player.x, player.y, '#e8f5ee', 7, 80);
+      }
+
+      function performBonkSlam() {
+        const radius = 132 * player.bonkRadiusMult;
+        const baseDmg = (56 + player.level * 13) * player.dmgMult * player.bonkDmgMult;
+        state.shake = Math.max(state.shake, 12);
+        state.hitstop = 0.045;
+        SFX.bonk();
+
+        shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: radius, life: 0.36, maxLife: 0.36, color: '#00c853', text: 'MEGABONK!' });
+        spawnBurst(player.x, player.y, '#69f0ae', 18, 210);
+        spawnBurst(player.x, player.y, '#ffd54f', 12, 170);
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          if (Math.hypot(en.x - player.x, en.y - player.y) <= radius + en.r) {
+            const isCrit = Math.random() < player.critChance + 0.15;
+            damageEnemy(en, baseDmg * (isCrit ? player.critMult : 1), isCrit, true);
+            const ang = Math.atan2(en.y - player.y, en.x - player.x);
+            const kb = en.boss ? 110 : 350;
+            en.kx += Math.cos(ang) * kb;
+            en.ky += Math.sin(ang) * kb;
+          }
+        }
+
+        if (player.echoBonk) {
+          setTimeout(() => {
+            if (state.mode !== 'playing') return;
+            shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: radius * 0.9, life: 0.3, maxLife: 0.3, color: '#ffb300' });
+            for (let i = enemies.length - 1; i >= 0; i--) {
+              const en = enemies[i];
+              if (Math.hypot(en.x - player.x, en.y - player.y) <= radius * 0.9 + en.r) {
+                damageEnemy(en, baseDmg * 0.55, true, false);
+              }
+            }
+          }, 160);
+        }
+      }
+
+      function triggerDash() {
+        if (player.dashCd > 0) return;
+        player.dashCd = player.dashMaxCd / Math.min(2, player.haste);
+        player.dashTimer = 0.18;
+        player.invuln = Math.max(player.invuln, 0.3);
+        SFX.dash();
+        spawnBurst(player.x, player.y, '#80cbc4', 10, 130);
+      }
+
+      function healPlayer(amt) {
+        const gained = Math.min(player.maxHp - player.hp, Math.round(amt));
+        player.hp = Math.min(player.maxHp, player.hp + amt);
+        if (gained > 0) floats.push({ x: player.x, y: player.y - 34, text: `+${gained}`, color: '#00e676', life: 0.8, vy: -45, size: 15 });
+        updateHUD();
+      }
+
+      function damagePlayer(raw) {
+        if (player.invuln > 0 || player.z > 24) return;
+        const amt = Math.max(2, Math.round(raw * (1 - Math.min(0.6, player.armor))));
+        player.hp -= amt;
+        player.invuln = 0.55;
+        player.hurtFlash = 0.25;
+        state.shake = Math.max(state.shake, 7);
+        SFX.hurt();
+        floats.push({ x: player.x, y: player.y - 26, text: `-${amt}`, color: '#ff5252', life: 0.7, vy: -50, size: 16 });
+        if (player.hp <= 0) {
+          player.hp = 0;
+          endGame();
+        }
+        updateHUD();
+      }
+
+      // ============================
+      // WEAPONS & COMBAT
+      // ============================
+      function addWeaponLevel(wid) {
+        player.weapons[wid] = Math.min(5, (player.weapons[wid] || 0) + 1);
+        updateWeaponsStrip();
+      }
+
+      function updateWeaponsStrip() {
+        const strip = document.getElementById('weapons-strip');
+        strip.innerHTML = '';
+        Object.keys(player.weapons).forEach(wid => {
+          const def = WEAPON_DEFS[wid];
+          const el = document.createElement('div');
+          el.className = 'w-slot';
+          el.title = `${def.name} Lv.${player.weapons[wid]}`;
+          el.innerHTML = `${def.icon}<span class="lv">${player.weapons[wid]}</span>`;
+          strip.appendChild(el);
+        });
+      }
+
+      function nearestEnemy(x, y) {
+        let best = null, bestD = Infinity;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - x, e.y - y);
+          if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+      }
+
+      function fireWeapons(dt) {
+        const h = player.haste;
+
+        // 0. Starting Weapon: Polarized Sunnies Boomerang
+        if (player.weapons.sunnies) {
+          const lv = player.weapons.sunnies;
+          player.wTimers.sunnies -= dt * h;
+          if (player.wTimers.sunnies <= 0) {
+            player.wTimers.sunnies = Math.max(0.46, 1.22 - lv * 0.13);
+            const count = lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
+            const target = nearestEnemy(player.x, player.y);
+            const baseAng = target ? Math.atan2(target.y - player.y, target.x - player.x) : (player.facing > 0 ? 0 : Math.PI);
+            for (let i = 0; i < count; i++) {
+              const ang = baseAng + (i - (count - 1) / 2) * 0.34;
+              projectiles.push({
+                kind: 'sunnies', x: player.x, y: player.y,
+                vx: Math.cos(ang) * 470, vy: Math.sin(ang) * 470,
+                dmg: (22 + lv * 8) * player.dmgMult, r: 15 + lv * 1.5,
+                life: 1.3, age: 0, spin: 0, hitIds: new Set()
+              });
+            }
+          }
+        }
+
+        // 1. Lens Wipe Boomerang
+        if (player.weapons.wipe) {
+          const lv = player.weapons.wipe;
+          player.wTimers.wipe -= dt * h;
+          if (player.wTimers.wipe <= 0) {
+            player.wTimers.wipe = Math.max(0.5, 1.3 - lv * 0.14);
+            const count = lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
+            const target = nearestEnemy(player.x, player.y);
+            const baseAng = target ? Math.atan2(target.y - player.y, target.x - player.x) : (player.facing > 0 ? 0 : Math.PI);
+            for (let i = 0; i < count; i++) {
+              const ang = baseAng + (i - (count - 1) / 2) * 0.36;
+              projectiles.push({
+                kind: 'wipe', x: player.x, y: player.y,
+                vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440,
+                dmg: (20 + lv * 8) * player.dmgMult, r: 14 + lv * 1.5,
+                life: 1.25, age: 0, spin: 0, hitIds: new Set()
+              });
+            }
+          }
+        }
+
+        // 2. Autorefractor Beam
+        if (player.weapons.laser) {
+          const lv = player.weapons.laser;
+          player.wTimers.laser -= dt * h;
+          if (player.wTimers.laser <= 0 && enemies.length > 0) {
+            player.wTimers.laser = Math.max(0.32, 0.96 - lv * 0.12);
+            const count = lv >= 3 ? 2 : 1;
+            const sorted = [...enemies].sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y));
+            for (let i = 0; i < Math.min(count, sorted.length); i++) {
+              const t = sorted[i];
+              const ang = Math.atan2(t.y - player.y, t.x - player.x);
+              projectiles.push({
+                kind: 'laser', x: player.x, y: player.y,
+                vx: Math.cos(ang) * 760, vy: Math.sin(ang) * 760,
+                dmg: (26 + lv * 10) * player.dmgMult, r: 8,
+                life: 0.8, age: 0, pierce: 1 + Math.floor(lv / 2), hitIds: new Set()
+              });
+            }
+          }
+        }
+
+        // 3. Designer Orbiting Frames
+        if (player.weapons.orbit) {
+          const lv = player.weapons.orbit;
+          player.orbitAngle += dt * (2.9 + lv * 0.35) * h;
+          const count = Math.min(5, 1 + lv);
+          const dist = 78 + lv * 8;
+          for (let i = 0; i < count; i++) {
+            const ang = player.orbitAngle + (Math.PI * 2 * i) / count;
+            const ox = player.x + Math.cos(ang) * dist;
+            const oy = player.y + Math.sin(ang) * dist;
+            for (const en of enemies) {
+              if (en.orbitCd <= 0 && Math.hypot(en.x - ox, en.y - oy) < en.r + 18) {
+                damageEnemy(en, (16 + lv * 7) * player.dmgMult, Math.random() < player.critChance, false);
+                en.orbitCd = 0.36;
+              }
+            }
+          }
+        }
+
+        // 4. Snellen Chart Wave
+        if (player.weapons.snellen) {
+          const lv = player.weapons.snellen;
+          player.wTimers.snellen -= dt * h;
+          if (player.wTimers.snellen <= 0) {
+            player.wTimers.snellen = Math.max(1.75, 3.5 - lv * 0.3);
+            const r = 145 + lv * 22;
+            shockwaves.push({ x: player.x, y: player.y, r: 14, maxR: r, life: 0.48, maxLife: 0.48, color: '#006837', snellen: true });
+            for (let i = enemies.length - 1; i >= 0; i--) {
+              const en = enemies[i];
+              if (Math.hypot(en.x - player.x, en.y - player.y) <= r + en.r) {
+                damageEnemy(en, (30 + lv * 11) * player.dmgMult, Math.random() < player.critChance, false);
+                en.slowTimer = 1.8;
+              }
+            }
+          }
+        }
+
+        // 5. Eye-Drop Splash
+        if (player.weapons.drops) {
+          const lv = player.weapons.drops;
+          player.wTimers.drops -= dt * h;
+          if (player.wTimers.drops <= 0) {
+            player.wTimers.drops = Math.max(1.45, 3.0 - lv * 0.25);
+            const count = lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
+            for (let i = 0; i < count; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const dist = 70 + Math.random() * 145;
+              puddles.push({
+                x: Math.max(60, Math.min(WORLD_W - 60, player.x + Math.cos(ang) * dist)),
+                y: Math.max(60, Math.min(WORLD_H - 60, player.y + Math.sin(ang) * dist)),
+                r: 56 + lv * 8, life: 4.0, dmg: (14 + lv * 5) * player.dmgMult, tick: 0
+              });
+            }
+          }
+        }
+
+        // 6. Phoropter Pulse
+        if (player.weapons.phoropter) {
+          const lv = player.weapons.phoropter;
+          player.wTimers.phoropter -= dt * h;
+          if (player.wTimers.phoropter <= 0) {
+            player.wTimers.phoropter = Math.max(1.15, 2.4 - lv * 0.2);
+            const count = 6 + lv * 2;
+            shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: 58, life: 0.24, maxLife: 0.24, color: '#00b0ff' });
+            for (let i = 0; i < count; i++) {
+              const ang = (Math.PI * 2 * i) / count + state.time;
+              projectiles.push({
+                kind: 'shard', x: player.x, y: player.y,
+                vx: Math.cos(ang) * 390, vy: Math.sin(ang) * 390,
+                dmg: (18 + lv * 7) * player.dmgMult, r: 9,
+                life: 0.95, age: 0, pierce: 1, spin: ang, hitIds: new Set()
+              });
+            }
+          }
+        }
+      }
+
+      let nextEnemyId = 1;
+      function damageEnemy(en, dmg, isCrit, big) {
+        const finalDmg = Math.max(1, Math.round(dmg));
+        en.hp -= finalDmg;
+        en.flash = 0.09;
+        if (!big) SFX.hit();
+        floats.push({
+          x: en.x + (Math.random() - 0.5) * 16,
+          y: en.y - en.r - 8,
+          text: isCrit ? `${finalDmg}!` : `${finalDmg}`,
+          color: isCrit ? '#ffd54f' : '#ffffff',
+          life: 0.55, vy: -50, size: isCrit ? 16 : 12
+        });
+        if (en.hp <= 0) killEnemy(en);
+      }
+
+      function killEnemy(en) {
+        const idx = enemies.indexOf(en);
+        if (idx === -1) return;
+        enemies.splice(idx, 1);
+        state.kills++;
+        state.combo++;
+        state.comboTimer = 2.0;
+
+        spawnBurst(en.x, en.y, en.body || '#ff5252', en.boss ? 42 : 10, en.boss ? 280 : 125);
+        const xpCount = en.boss ? 12 : (en.xp > 12 ? 2 : 1);
+        const perXp = Math.ceil(en.xp / xpCount);
+        for (let i = 0; i < xpCount; i++) {
+          orbs.push({ kind: 'xp', x: en.x + (Math.random() - 0.5) * (en.boss ? 85 : 22), y: en.y + (Math.random() - 0.5) * (en.boss ? 85 : 22), val: perXp, r: en.boss ? 9 : 6 });
+        }
+        if (en.boss || Math.random() < 0.5) {
+          const cCount = en.boss ? 10 : 1;
+          for (let i = 0; i < cCount; i++) {
+            orbs.push({ kind: 'coin', x: en.x + (Math.random() - 0.5) * (en.boss ? 90 : 20), y: en.y + (Math.random() - 0.5) * (en.boss ? 90 : 20), val: Math.max(1, Math.round((en.coins / cCount) * player.coinMult)), r: 7 });
+          }
+        }
+
+        if (en.boss) {
+          state.bossActive = null;
+          document.getElementById('boss-bar-wrap').classList.remove('active');
+          if (en.isFinal && !state.endless) {
+            triggerVictory();
+          } else {
+            saveCheckpoint(false);
+            showToast(`🏆 ${en.name} DEFEATED! Checkpoint saved & Zaylie opened!`);
+            spawnZaylie(true);
+          }
+        }
+      }
+
+      function triggerVictory() {
+        state.mode = 'victory';
+        SFX.victory();
+        document.getElementById('vic-title').textContent = '🏆 STORE SAVED! IT WAS SHAYLA!';
+        document.getElementById('vic-sub').textContent = 'You beat Karen, Junkie, Tina, Brando & unmasked Shayla—Store Chaos Queen—to save Specsavers!';
+        const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+        const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+        document.getElementById('vic-time').textContent = `${mins}:${secs}`;
+        document.getElementById('vic-kills').textContent = state.kills;
+        document.getElementById('vic-lvl').textContent = player.level;
+        document.getElementById('vic-coins').textContent = `$${state.coins}`;
+        document.getElementById('victory-modal').classList.add('active');
+      }
+
+      // ============================
+      // SPAWNING (CUSTOMERS & 3 BOSSES)
+      // ============================
+      function spawnEnemy(typeKey, forcePos = null) {
+        const def = CUSTOMER_TYPES[typeKey];
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.max(W, H) * 0.58 + 70;
+        const x = forcePos ? forcePos.x : Math.max(50, Math.min(WORLD_W - 50, player.x + Math.cos(ang) * dist));
+        const y = forcePos ? forcePos.y : Math.max(50, Math.min(WORLD_H - 50, player.y + Math.sin(ang) * dist));
+        const scale = 1 + (state.wave - 1) * 0.14;
+        enemies.push({
+          id: nextEnemyId++, type: typeKey, ...def, x, y,
+          hp: Math.round(def.hp * scale), maxHp: Math.round(def.hp * scale),
+          dmg: Math.round(def.dmg * (1 + (state.wave - 1) * 0.08)),
+          kx: 0, ky: 0, flash: 0, orbitCd: 0, slowTimer: 0,
+          shootTimer: 1.5 + Math.random() * 1.4, wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnBoss(bossDef) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 360;
+        const x = Math.max(120, Math.min(WORLD_W - 120, player.x + Math.cos(ang) * dist));
+        const y = Math.max(120, Math.min(WORLD_H - 120, player.y + Math.sin(ang) * dist));
+        const en = {
+          id: nextEnemyId++,
+          type: 'boss',
+          ...bossDef,
+          boss: true,
+          x, y,
+          hp: bossDef.hp,
+          maxHp: bossDef.hp,
+          kx: 0, ky: 0, flash: 0, orbitCd: 0, slowTimer: 0,
+          attackTimer: 1.8, summonTimer: 7.5, wobble: 0, phase: 1
+        };
+        enemies.push(en);
+        state.bossActive = en;
+        document.getElementById('boss-bar-wrap').classList.add('active');
+        document.getElementById('boss-name').textContent = bossDef.name;
+        document.getElementById('boss-fill').style.background = bossDef.barColor;
+        document.getElementById('boss-fill').style.width = '100%';
+        SFX.boss();
+        showBossBanner(bossDef.title, bossDef.sub);
+      }
+
+      // ============================
+      // LEVEL UP & ZAYLIE
+      // ============================
+      function addXP(amt) {
+        player.xp += Math.round(amt * player.xpMult);
+        if (player.xp >= player.nextXp) {
+          player.xp -= player.nextXp;
+          player.level++;
+          player.nextXp = Math.round(player.nextXp * 1.28 + 18);
+          SFX.levelUp();
+          openLevelUp();
+        }
+      }
+
+      function openLevelUp() {
+        state.mode = 'levelup';
+        document.getElementById('lvl-badge').textContent = `LV ${player.level}`;
+        const grid = document.getElementById('level-cards');
+        grid.innerHTML = '';
+        const eligible = UPGRADE_POOL.filter(u => u.type !== 'weapon' || (player.weapons[u.weaponId] || 0) < 5);
+        const picks = [];
+        const pool = [...eligible];
+        while (picks.length < 3 && pool.length > 0) {
+          picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+        }
+        picks.forEach(item => {
+          const card = document.createElement('div');
+          card.className = `upgrade-card rarity-${item.rarity}`;
+          const lvText = item.type === 'weapon'
+            ? (player.weapons[item.weaponId] ? `LV ${player.weapons[item.weaponId]} → LV ${player.weapons[item.weaponId] + 1}` : 'NEW WEAPON')
+            : `PASSIVE LV ${(player.passives[item.stat] || 0) + 1}`;
+          card.innerHTML = `<span class="u-badge ${item.rarity}">${item.rarity}</span><div class="u-icon">${item.icon}</div><div class="u-name">${item.name}</div><div class="u-desc">${item.desc}</div><span class="u-level">${lvText}</span>`;
+          card.addEventListener('click', () => {
+            unlockAudio(); applyUpgrade(item); hideAllModals(); state.mode = 'playing'; updateHUD();
+          });
+          grid.appendChild(card);
+        });
+        document.getElementById('level-modal').classList.add('active');
+      }
+
+      function applyUpgrade(item) {
+        if (item.type === 'weapon') {
+          addWeaponLevel(item.weaponId);
+        } else {
+          player.passives[item.stat] = (player.passives[item.stat] || 0) + 1;
+          switch (item.stat) {
+            case 'crit': player.critChance += 0.12; player.critMult += 0.25; break;
+            case 'haste': player.haste += 0.15; break;
+            case 'speed': player.speedMult += 0.14; break;
+            case 'bonk': player.bonkRadiusMult += 0.28; player.bonkDmgMult += 0.35; break;
+            case 'hp': player.maxHp += 25; healPlayer(30); break;
+            case 'magnet': player.magnetRadius *= 1.4; break;
+            case 'greed': player.coinMult += 0.25; player.xpMult += 0.2; break;
+          }
+        }
+        SFX.buy();
+        spawnBurst(player.x, player.y, '#00e676', 18, 170);
+        saveCheckpoint(false);
+      }
+
+      function rollZaylieStock() {
+        const pool = [...ZAYLIE_ITEMS].filter(it => it.id !== 'tea');
+        const stock = [{ ...ZAYLIE_ITEMS[0], sold: false }];
+        while (stock.length < 4 && pool.length > 0) {
+          stock.push({ ...pool.splice(Math.floor(Math.random() * pool.length), 1)[0], sold: false });
+        }
+        state.zaylie.stock = stock;
+      }
+
+      function spawnZaylie(nearPlayer = false) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = nearPlayer ? 170 : 280;
+        state.zaylie.x = Math.max(140, Math.min(WORLD_W - 140, player.x + Math.cos(ang) * dist));
+        state.zaylie.y = Math.max(140, Math.min(WORLD_H - 140, player.y + Math.sin(ang) * dist));
+        state.zaylie.active = true;
+        state.zaylie.timer = 34;
+        state.zaylie.rerollCost = 25;
+        rollZaylieStock();
+        SFX.shopBell();
+        document.getElementById('zaylie-btn').classList.add('active');
+        showToast("🛍️ Zaylie arrived with her Rare Items cart!");
+      }
+
+      function openZaylieShop() {
+        if (!state.zaylie.active) return;
+        state.mode = 'shop';
+        document.getElementById('zaylie-quote').textContent = ZAYLIE_QUOTES[Math.floor(Math.random() * ZAYLIE_QUOTES.length)];
+        renderZaylieShop();
+        document.getElementById('zaylie-modal').classList.add('active');
+      }
+
+      function renderZaylieShop() {
+        document.getElementById('shop-coin-text').textContent = state.coins;
+        const rerollBtn = document.getElementById('reroll-btn');
+        rerollBtn.textContent = `🎲 Reroll ($${state.zaylie.rerollCost})`;
+        rerollBtn.disabled = state.coins < state.zaylie.rerollCost;
+        const grid = document.getElementById('shop-grid');
+        grid.innerHTML = '';
+        state.zaylie.stock.forEach(it => {
+          const el = document.createElement('div');
+          el.className = `shop-item ${it.rarity} ${it.sold ? 'sold' : ''}`;
+          el.innerHTML = `<span class="u-badge ${it.rarity}">${it.rarity}</span><div class="u-icon">${it.icon}</div><div class="u-name" style="font-size:12px;">${it.name}</div><div class="u-desc" style="font-size:10px;">${it.desc}</div><button class="buy-btn" type="button" ${it.sold || state.coins < it.price ? 'disabled' : ''}>${it.sold ? 'SOLD' : `Buy $${it.price}`}</button>`;
+          el.querySelector('.buy-btn').addEventListener('click', () => {
+            if (it.sold || state.coins < it.price) return;
+            unlockAudio(); state.coins -= it.price; it.sold = true; it.apply(); SFX.buy(); saveCheckpoint(true); renderZaylieShop(); updateHUD();
+          });
+          grid.appendChild(el);
+        });
+      }
+
+      document.getElementById('zaylie-btn').addEventListener('click', () => { unlockAudio(); if (state.mode === 'playing') openZaylieShop(); });
+      document.getElementById('reroll-btn').addEventListener('click', () => {
+        if (state.coins < state.zaylie.rerollCost) return;
+        state.coins -= state.zaylie.rerollCost; state.zaylie.rerollCost += 15; rollZaylieStock(); SFX.coin(); renderZaylieShop(); updateHUD();
+      });
+      document.getElementById('close-shop-btn').addEventListener('click', () => { hideAllModals(); state.mode = 'playing'; });
+
+      function spawnBurst(x, y, color, count, speed) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const sp = speed * (0.35 + Math.random() * 0.75);
+          particles.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: 3 + Math.random() * 4.5, color, life: 0.35 + Math.random() * 0.25, maxLife: 0.6 });
+        }
+      }
+
+      // ============================
+      // MAIN UPDATE LOOP
+      // ============================
+      function update(dt) {
+        if (state.mode !== 'playing') return;
+        if (state.hitstop > 0) { state.hitstop -= dt; return; }
+
+        state.time += dt;
+        const newWave = Math.floor(state.time / 30) + 1;
+        if (newWave > state.wave) {
+          state.wave = newWave;
+          showToast(`📈 Wave ${state.wave} — Store rush escalating!`);
+        }
+
+        if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+
+        // Player Movement
+        let ix = 0, iy = 0;
+        if (keys['w'] || keys['arrowup']) iy -= 1;
+        if (keys['s'] || keys['arrowdown']) iy += 1;
+        if (keys['a'] || keys['arrowleft']) ix -= 1;
+        if (keys['d'] || keys['arrowright']) ix += 1;
+        if (joy.active) { ix += joy.dx; iy += joy.dy; }
+        const il = Math.hypot(ix, iy);
+        if (il > 1) { ix /= il; iy /= il; }
+
+        const dashMult = player.dashTimer > 0 ? 2.7 : 1;
+        const spd = player.speed * player.speedMult * dashMult;
+        if (il > 0.05) {
+          player.vx = ix * spd; player.vy = iy * spd;
+          player.walkPhase += dt * 14;
+          if (Math.abs(ix) > 0.1) player.facing = ix > 0 ? 1 : -1;
+        } else if (player.dashTimer > 0) {
+          player.vx = player.facing * spd; player.vy = 0;
+        } else {
+          player.vx *= 0.8; player.vy *= 0.8;
+        }
+
+        if (player.dashTimer > 0) {
+          player.dashTimer -= dt;
+          afterimages.push({ x: player.x, y: player.y - player.z, life: 0.2, maxLife: 0.2 });
+        }
+
+        player.x = Math.max(player.r + 24, Math.min(WORLD_W - player.r - 24, player.x + player.vx * dt));
+        player.y = Math.max(player.r + 24, Math.min(WORLD_H - player.r - 24, player.y + player.vy * dt));
+        if (player.z < 28) resolveObstacles(player);
+
+        // Jump & Megabonk Slam
+        if (player.z > 0 || player.vz > 0) {
+          player.vz -= 1280 * dt;
+          player.z += player.vz * dt;
+          if (player.z <= 0) { player.z = 0; player.vz = 0; performBonkSlam(); }
+        }
+
+        if (player.bonkCd > 0) player.bonkCd = Math.max(0, player.bonkCd - dt);
+        if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+        if (player.invuln > 0) player.invuln -= dt;
+        if (player.hurtFlash > 0) player.hurtFlash -= dt;
+
+        state.camX += (player.x - state.camX) * Math.min(1, dt * 8.5);
+        state.camY += (player.y - state.camY) * Math.min(1, dt * 8.5);
+
+        // Customer spawning
+        state.spawnTimer -= dt;
+        const maxEnemies = Math.min(95, 22 + state.wave * 8);
+        if (state.spawnTimer <= 0 && enemies.length < maxEnemies) {
+          state.spawnTimer = Math.max(0.28, 1.05 - state.wave * 0.08);
+          const roll = Math.random();
+          let type = 'squinter';
+          if (state.wave >= 3 && roll > 0.85) type = 'junkie';
+          else if (state.wave >= 2 && roll > 0.72) type = 'karen';
+          else if (state.wave >= 2 && roll > 0.58) type = 'granny';
+          else if (roll > 0.42) type = 'driver';
+          else if (roll > 0.24) type = 'browser';
+          spawnEnemy(type);
+        }
+
+        // 3-Boss Progression: Mega-Karen (40s) -> Frame Junkie (95s) -> Shayla (150s)
+        if (!state.bossActive && state.time >= state.nextBossTime) {
+          if (state.bossIndex < BOSS_DEFS.length) {
+            spawnBoss(BOSS_DEFS[state.bossIndex]);
+            state.bossIndex++;
+            state.nextBossTime = state.time + 52;
+          } else if (state.endless) {
+            const loopDef = { ...BOSS_DEFS[Math.floor(Math.random() * BOSS_DEFS.length)] };
+            loopDef.hp = Math.round(loopDef.hp * (1.25 + state.wave * 0.1));
+            spawnBoss(loopDef);
+            state.nextBossTime = state.time + 50;
+          }
+        }
+
+        // (Brando is now Boss 4/5 in the main progression before the Mystery Final Boss!)
+
+        // Zaylie Merchant
+        if (state.zaylie.active) {
+          state.zaylie.timer -= dt;
+          if (state.zaylie.timer <= 0) {
+            state.zaylie.active = false;
+            state.zaylie.nextSpawn = 32;
+            document.getElementById('zaylie-btn').classList.remove('active');
+            showToast("Zaylie wheeled her cart back to the lab!");
+          }
+        } else {
+          state.zaylie.nextSpawn -= dt;
+          if (state.zaylie.nextSpawn <= 0) spawnZaylie(false);
+        }
+
+        fireWeapons(dt);
+
+        // Player Puddles (Eye-Drops)
+        for (let i = puddles.length - 1; i >= 0; i--) {
+          const p = puddles[i]; p.life -= dt; p.tick -= dt;
+          if (p.tick <= 0) {
+            p.tick = 0.42;
+            for (let j = enemies.length - 1; j >= 0; j--) {
+              const en = enemies[j];
+              if (Math.hypot(en.x - p.x, en.y - p.y) <= p.r + en.r * 0.5) {
+                en.slowTimer = 1.0; damageEnemy(en, p.dmg, false, false);
+              }
+            }
+          }
+          if (p.life <= 0) puddles.splice(i, 1);
+        }
+
+        // Junkie Boss Toxic Pools
+        for (let i = toxicPools.length - 1; i >= 0; i--) {
+          const tp = toxicPools[i]; tp.life -= dt;
+          if (Math.hypot(player.x - tp.x, player.y - tp.y) < tp.r + player.r * 0.4) {
+            damagePlayer(10);
+          }
+          if (tp.life <= 0) toxicPools.splice(i, 1);
+        }
+
+        // Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i]; pr.age += dt; pr.life -= dt;
+          if (pr.kind === 'wipe' || pr.kind === 'sunnies') {
+            pr.spin += dt * (pr.kind === 'sunnies' ? 14 : 16);
+            if (pr.age > 0.46) {
+              const ang = Math.atan2(player.y - pr.y, player.x - pr.x);
+              pr.vx += (Math.cos(ang) * 580 - pr.vx) * dt * 6;
+              pr.vy += (Math.sin(ang) * 580 - pr.vy) * dt * 6;
+            }
+          } else if (pr.kind === 'shard') {
+            pr.spin += dt * 10;
+          }
+          pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const en = enemies[j];
+            if (!pr.hitIds.has(en.id) && Math.hypot(en.x - pr.x, en.y - pr.y) < en.r + pr.r) {
+              pr.hitIds.add(en.id);
+              const isCrit = Math.random() < player.critChance;
+              damageEnemy(en, pr.dmg * (isCrit ? player.critMult : 1), isCrit, false);
+              if (pr.pierce !== undefined) { pr.pierce--; if (pr.pierce < 0) { pr.life = 0; break; } }
+            }
+          }
+          if (pr.life <= 0) projectiles.splice(i, 1);
+        }
+
+        // Enemies & Boss AI
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          if (en.flash > 0) en.flash -= dt;
+          if (en.orbitCd > 0) en.orbitCd -= dt;
+          if (en.slowTimer > 0) en.slowTimer -= dt;
+          en.wobble += dt * (en.erratic ? 8 : 5);
+
+          const dx = player.x - en.x, dy = player.y - en.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const slowMult = en.slowTimer > 0 ? 0.5 : 1;
+          let moveSpd = en.speed * slowMult;
+          let mx = dx / dist, my = dy / dist;
+
+          if (en.type === 'squinter') {
+            mx += Math.cos(en.wobble) * 0.38; my += Math.sin(en.wobble) * 0.38;
+          } else if (en.erratic) {
+            mx += Math.sin(en.wobble * 1.4) * 0.65;
+          } else if (en.ranged && dist < 245) {
+            moveSpd *= 0.25;
+            en.shootTimer -= dt;
+            if (en.shootTimer <= 0) {
+              en.shootTimer = 2.2;
+              enemyBullets.push({ kind: 'receipt', x: en.x, y: en.y, vx: (dx / dist) * 240, vy: (dy / dist) * 240, r: 8, dmg: en.dmg, life: 2.3, spin: 0 });
+            }
+          }
+
+          // Boss Special Attacks
+          if (en.boss) {
+            en.attackTimer -= dt;
+            en.summonTimer -= dt;
+            if (en.bossType === 'karen') {
+              if (en.attackTimer <= 0) {
+                en.attackTimer = 2.3;
+                const baseA = Math.atan2(dy, dx);
+                for (let s = -2; s <= 2; s++) {
+                  const a = baseA + s * 0.26;
+                  enemyBullets.push({ kind: 'receipt', x: en.x, y: en.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 9, dmg: en.dmg, life: 2.6, spin: 0 });
+                }
+              }
+              if (en.summonTimer <= 0) {
+                en.summonTimer = 8.5;
+                spawnEnemy('karen', { x: en.x + 55, y: en.y });
+                spawnEnemy('karen', { x: en.x - 55, y: en.y });
+              }
+            } else if (en.bossType === 'junkie') {
+              if (en.attackTimer <= 0) {
+                en.attackTimer = 1.65;
+                toxicPools.push({ x: en.x, y: en.y, r: 44, life: 5.0 });
+                en.kx += (dx / dist) * 320; en.ky += (dy / dist) * 320;
+              }
+              if (en.summonTimer <= 0) {
+                en.summonTimer = 7.5;
+                spawnEnemy('junkie', { x: en.x + 50, y: en.y + 40 });
+                spawnEnemy('junkie', { x: en.x - 50, y: en.y - 40 });
+              }
+            } else if (en.bossType === 'tina') {
+              if (en.attackTimer <= 0) {
+                en.attackTimer = 2.05;
+                const count = 8;
+                for (let k = 0; k < count; k++) {
+                  const a = (Math.PI * 2 * k) / count + state.time * 0.6;
+                  enemyBullets.push({ kind: 'clipboard', x: en.x, y: en.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 10, dmg: en.dmg, life: 2.8, spin: 0 });
+                }
+                shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 120, life: 0.34, maxLife: 0.34, color: '#00acc1', text: 'OVERDUE!' });
+              }
+              if (en.summonTimer <= 0) {
+                en.summonTimer = 8.5;
+                spawnEnemy('browser', { x: en.x + 60, y: en.y });
+                spawnEnemy('karen', { x: en.x - 60, y: en.y });
+              }
+            } else if (en.bossType === 'tina') {
+          // Boss 3 Tina: Sharp dark bob + teal headset/blazer + clipboard prop!
+          ctx.fillStyle = '#4e342e';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.36, en.r * 0.62, Math.PI * 0.9, Math.PI * 0.1); ctx.fill();
+          ctx.fillStyle = '#ffd54f';
+          ctx.strokeStyle = '#006064'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(-20, -en.r * 0.3, 16, 10, 3);
+          ctx.roundRect(4, -en.r * 0.3, 16, 10, 3);
+          ctx.stroke();
+          ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('📋', en.r * 0.85, 4);
+        } else if (en.bossType === 'brando') {
+              if (en.attackTimer <= 0) {
+                en.attackTimer = 1.95;
+                const toys = ['baby_dress', 'rattle', 'pacifier', 'plushie'];
+                const baseA = Math.atan2(dy, dx);
+                for (let t = -2; t <= 2; t++) {
+                  const a = baseA + t * 0.28;
+                  const kind = toys[Math.floor(Math.random() * toys.length)];
+                  enemyBullets.push({ kind, x: en.x, y: en.y, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 12, dmg: en.dmg, life: 2.9, spin: 0 });
+                }
+                shockwaves.push({ x: en.x, y: en.y, r: 12, maxR: 118, life: 0.34, maxLife: 0.34, color: '#f06292', text: '🎀 BABY BOOM!' });
+              }
+              if (en.summonTimer <= 0) {
+                en.summonTimer = 9.0;
+                spawnEnemy('squinter', { x: en.x + 55, y: en.y + 30 });
+                spawnEnemy('browser', { x: en.x - 55, y: en.y - 30 });
+              }
+            } else if (en.bossType === 'shayla') {
+              if (!en.revealed && en.hp <= en.maxHp * 0.5) {
+                en.revealed = true;
+                en.name = '5/5 • 👑 SHAYLA — FINAL BOSS';
+                en.body = '#4a148c'; en.skin = '#f2c5a6'; en.hair = '#1a1210';
+                document.getElementById('boss-name').textContent = en.name;
+                document.getElementById('boss-fill').style.background = 'linear-gradient(90deg,#4a148c,#ffd54f,#ff1744)';
+                showBossBanner('👑 REVEALED: SHAYLA!!', 'IT WAS SHAYLA ALL ALONG!');
+                SFX.boss();
+                state.shake = 16;
+                spawnBurst(en.x, en.y, '#ffd54f', 36, 260);
+              }
+              if (en.attackTimer <= 0) {
+                en.attackTimer = 1.9;
+                const count = 10;
+                for (let k = 0; k < count; k++) {
+                  const a = (Math.PI * 2 * k) / count + state.time;
+                  enemyBullets.push({ kind: 'shayla_orb', x: en.x, y: en.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 10, dmg: en.dmg, life: 3.0, spin: 0 });
+                }
+                shockwaves.push({ x: en.x, y: en.y, r: 14, maxR: 130, life: 0.35, maxLife: 0.35, color: '#d500f9' });
+              }
+              if (en.summonTimer <= 0) {
+                en.summonTimer = 9.0;
+                spawnEnemy('karen', { x: en.x + 65, y: en.y });
+                spawnEnemy('junkie', { x: en.x - 65, y: en.y });
+              }
+            }
+          }
+
+          en.x += (mx * moveSpd + en.kx) * dt;
+          en.y += (my * moveSpd + en.ky) * dt;
+          en.kx *= 0.85; en.ky *= 0.85;
+          resolveObstacles(en);
+
+          if (dist < en.r + player.r - 2) damagePlayer(en.dmg);
+          if (en.boss) document.getElementById('boss-fill').style.width = `${Math.max(0, (en.hp / en.maxHp) * 100)}%`;
+        }
+
+        // Enemy bullets
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+          const b = enemyBullets[i];
+          b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.spin += dt * 9;
+          if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + b.r) {
+            damagePlayer(b.dmg); b.life = 0;
+          }
+          if (b.life <= 0) enemyBullets.splice(i, 1);
+        }
+
+        // Orbs
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const o = orbs[i];
+          const d = Math.hypot(player.x - o.x, player.y - o.y);
+          if (d < player.magnetRadius) {
+            const pull = 390 * (1 - d / player.magnetRadius) + 120;
+            o.x += ((player.x - o.x) / (d || 1)) * pull * dt;
+            o.y += ((player.y - o.y) / (d || 1)) * pull * dt;
+          }
+          if (d < player.r + o.r + 6) {
+            if (o.kind === 'xp') { SFX.xp(); addXP(o.val); }
+            else { SFX.coin(); state.coins += o.val; }
+            orbs.splice(i, 1);
+          }
+        }
+
+        // FX
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floats.length - 1; i >= 0; i--) {
+          const f = floats[i]; f.y += f.vy * dt; f.life -= dt;
+          if (f.life <= 0) floats.splice(i, 1);
+        }
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i]; s.life -= dt; s.r = s.maxR * (1 - s.life / s.maxLife);
+          if (s.life <= 0) shockwaves.splice(i, 1);
+        }
+        for (let i = afterimages.length - 1; i >= 0; i--) {
+          afterimages[i].life -= dt; if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function updateHUD() {
+        document.getElementById('hp-fill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+        document.getElementById('hp-text').textContent = `${Math.round(player.hp)} / ${player.maxHp}`;
+        document.getElementById('xp-fill').style.width = `${Math.min(100, (player.xp / player.nextXp) * 100)}%`;
+        document.getElementById('xp-text').textContent = `LV ${player.level}`;
+        const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+        const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+        document.getElementById('timer-text').textContent = `${mins}:${secs}`;
+        document.getElementById('wave-text').textContent = `W${state.wave}`;
+        document.getElementById('boss-prog-text').textContent = `B${Math.min(5, state.bossIndex)}/5`;
+        document.getElementById('kills-text').textContent = state.kills;
+        document.getElementById('coin-text').textContent = state.coins;
+        document.getElementById('bonk-cd').style.transform = `scaleY(${player.z > 0 ? 0 : (player.bonkCd > 0 ? Math.min(1, player.bonkCd / player.bonkMaxCd) : 0)})`;
+        document.getElementById('dash-cd').style.transform = `scaleY(${player.dashCd > 0 ? Math.min(1, player.dashCd / player.dashMaxCd) : 0})`;
+      }
+
+      // ============================
+      // DRAWING HELPERS (RICH VISUALS)
+      // ============================
+      function drawObstacle(ob) {
+        ctx.save();
+        if (ob.kind === 'rack') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          // Ground shadow
+          ctx.fillStyle = 'rgba(0, 40, 20, 0.16)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 6, ob.y - hh + 8, ob.w, ob.h, 10); ctx.fill();
+          // White & wood retail frame rack
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#006837';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 10); ctx.fill(); ctx.stroke();
+          // Top green banner bar
+          ctx.fillStyle = '#006837';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 4, ob.y - hh + 4, ob.w - 8, 16, 6); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 9px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x, ob.y - hh + 15);
+          // Colorful miniature displayed glasses
+          const cols = ['#e53935', '#1e88e5', '#00897b', '#8e24aa', '#fb8c00'];
+          for (let i = 0; i < 5; i++) {
+            const gx = ob.x - hw + 24 + i * 35;
+            const gy = ob.y + 9;
+            ctx.strokeStyle = cols[i];
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(gx - 5, gy, 4.5, 0, Math.PI * 2);
+            ctx.arc(gx + 5, gy, 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else if (ob.kind === 'counter') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          ctx.fillStyle = 'rgba(0,40,20,0.18)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 7, ob.y - hh + 9, ob.w, ob.h, 14); ctx.fill();
+          ctx.fillStyle = '#006837';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 14); ctx.fill(); ctx.stroke();
+          // Polished marble top accent
+          ctx.fillStyle = '#e8f5ee';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 10, ob.y - hh + 8, ob.w - 20, ob.h - 24, 8); ctx.fill();
+          ctx.fillStyle = '#004d28';
+          ctx.font = '900 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x, ob.y - 2);
+          // Mini monitor & tray
+          ctx.fillStyle = '#37474f';
+          ctx.fillRect(ob.x - 55, ob.y + 12, 24, 12);
+          ctx.fillRect(ob.x + 31, ob.y + 12, 24, 12);
+        } else if (ob.kind === 'booth') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          ctx.fillStyle = 'rgba(0,40,20,0.16)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 6, ob.y - hh + 8, ob.w, ob.h, 12); ctx.fill();
+          ctx.fillStyle = '#dcedc8';
+          ctx.strokeStyle = '#006837';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 12); ctx.fill(); ctx.stroke();
+          // Eye chart inside booth
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(ob.x - 32, ob.y - 44, 64, 34);
+          ctx.fillStyle = '#111';
+          ctx.font = '900 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('E  F P', ob.x, ob.y - 26);
+          ctx.font = '800 8px Inter, sans-serif';
+          ctx.fillText('T O Z L P', ob.x, ob.y - 16);
+          // Exam chair
+          ctx.fillStyle = '#008744';
+          ctx.beginPath(); ctx.arc(ob.x, ob.y + 20, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        } else if (ob.kind === 'kiosk') {
+          ctx.fillStyle = 'rgba(0,40,20,0.16)';
+          ctx.beginPath(); ctx.ellipse(ob.x + 5, ob.y + 8, ob.r, ob.r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#006837';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Glowing green autorefractor lens dome
+          const g = ctx.createRadialGradient(ob.x - 6, ob.y - 6, 3, ob.x, ob.y, 19);
+          g.addColorStop(0, '#b9f6ca'); g.addColorStop(1, '#00c853');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#004d28'; ctx.lineWidth = 2; ctx.stroke();
+          // Chin rest ring
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y + 10, 9, Math.PI, 0); ctx.stroke();
+        } else if (ob.kind === 'dispense') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          ctx.fillStyle = 'rgba(0,40,20,0.18)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 6, ob.y - hh + 8, ob.w, ob.h, 12); ctx.fill();
+          ctx.fillStyle = '#006837'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e8f5ee';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 8, ob.y - hh + 8, ob.w - 16, ob.h - 22, 7); ctx.fill();
+          ctx.fillStyle = '#004d28'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x, ob.y - 2);
+          // HICAPS Card Terminal pad!
+          ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.roundRect(ob.x + hw - 44, ob.y + 6, 26, 18, 4); ctx.fill();
+          ctx.fillStyle = '#00e676'; ctx.fillRect(ob.x + hw - 40, ob.y + 9, 18, 7);
+          ctx.fillStyle = '#fff'; ctx.font = '800 5.5px Inter, sans-serif'; ctx.fillText('HICAPS', ob.x + hw - 31, ob.y + 21);
+          // Monitor left
+          ctx.fillStyle = '#37474f'; ctx.fillRect(ob.x - hw + 18, ob.y + 8, 28, 13);
+        } else if (ob.kind === 'optom_chair') {
+          ctx.fillStyle = 'rgba(0,40,20,0.18)';
+          ctx.beginPath(); ctx.ellipse(ob.x + 4, ob.y + 7, ob.r, ob.r * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#00838f'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e0f7fa'; ctx.beginPath(); ctx.arc(ob.x, ob.y - 4, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#004d40'; ctx.font = '900 8px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x, ob.y + ob.r + 12);
+        } else if (ob.kind === 'staff_counter') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          ctx.fillStyle = 'rgba(60,40,20,0.18)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 5, ob.y - hh + 6, ob.w, ob.h, 8); ctx.fill();
+          ctx.fillStyle = '#8d6e63'; ctx.strokeStyle = '#4e342e'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(ob.label, ob.x, ob.y + 4);
+        } else if (ob.kind === 'staff_table') {
+          ctx.fillStyle = 'rgba(60,40,20,0.16)';
+          ctx.beginPath(); ctx.ellipse(ob.x + 5, ob.y + 7, ob.r, ob.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff8e1'; ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#5d4037'; ctx.font = '900 9px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('☕ BREAK', ob.x, ob.y + 3);
+        } else if (ob.kind === 'sofa') {
+          const hw = ob.w / 2, hh = ob.h / 2;
+          ctx.fillStyle = 'rgba(0,40,20,0.18)';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 5, ob.y - hh + 6, ob.w, ob.h, 12); ctx.fill();
+          ctx.fillStyle = '#2e7d32'; ctx.strokeStyle = '#1b5e20'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.roundRect(ob.x - hw, ob.y - hh, ob.w, ob.h, 12); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#66bb6a';
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 8, ob.y - hh + 12, ob.w - 16, hh - 16, 6); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(ob.x - hw + 8, ob.y + 4, ob.w - 16, hh - 16, 6); ctx.fill();
+        } else if (ob.kind === 'tower') {
+          ctx.fillStyle = 'rgba(0,40,20,0.18)';
+          ctx.beginPath(); ctx.ellipse(ob.x + 6, ob.y + 8, ob.r, ob.r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0288d1';
+          ctx.strokeStyle = '#e1f5fe';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('CONTACT', ob.x, ob.y - 4);
+          ctx.fillText('LENSES', ob.x, ob.y + 8);
+        }
+        ctx.restore();
+      }
+
+      function drawEnemy(en) {
+        ctx.save();
+        const bob = Math.sin(en.wobble * 1.6) * (en.boss ? 4 : 2.2);
+        const tilt = Math.cos(en.wobble * 1.6) * (en.erratic ? 0.14 : 0.06);
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(en.x, en.y + en.r * 0.78, en.r * 0.92, en.r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(en.x, en.y + bob);
+        ctx.rotate(tilt);
+
+        // Boss glowing aura ring
+        if (en.boss) {
+          ctx.save();
+          ctx.strokeStyle = en.bossType === 'shayla' ? '#ffd54f' : (en.bossType === 'junkie' ? '#76ff03' : '#ff4081');
+          ctx.lineWidth = 4;
+          ctx.globalAlpha = 0.65 + Math.sin(state.time * 7) * 0.25;
+          ctx.beginPath(); ctx.arc(0, 0, en.r + 10, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Body torso
+        ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.body;
+        ctx.strokeStyle = en.slowTimer > 0 ? '#29b6f6' : '#181818';
+        ctx.lineWidth = en.boss ? 4 : 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, en.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Face
+        ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.skin;
+        ctx.beginPath(); ctx.arc(0, -en.r * 0.16, en.r * 0.56, 0, Math.PI * 2); ctx.fill();
+
+        // Distinct Hair / Hats / Props per Enemy Type!
+        if (en.type === 'karen' || en.bossType === 'karen') {
+          // Iconic spiky blonde bob cut + sunglasses perched on forehead
+          ctx.fillStyle = '#ffca28';
+          ctx.beginPath();
+          ctx.arc(-en.r * 0.42, -en.r * 0.35, en.r * 0.36, 0, Math.PI * 2);
+          ctx.arc(en.r * 0.42, -en.r * 0.35, en.r * 0.36, 0, Math.PI * 2);
+          ctx.moveTo(-en.r * 0.56, -en.r * 0.42);
+          ctx.lineTo(-en.r * 0.2, -en.r * 0.92);
+          ctx.lineTo(0, -en.r * 0.68);
+          ctx.lineTo(en.r * 0.28, -en.r * 0.95);
+          ctx.lineTo(en.r * 0.56, -en.r * 0.42);
+          ctx.fill();
+          // Big perched shades
+          ctx.fillStyle = '#111';
+          ctx.fillRect(-en.r * 0.44, -en.r * 0.62, en.r * 0.36, en.r * 0.2);
+          ctx.fillRect(en.r * 0.08, -en.r * 0.62, en.r * 0.36, en.r * 0.2);
+        } else if (en.type === 'junkie' || en.bossType === 'junkie') {
+          // Hood + wild purple hair + crooked taped glasses
+          ctx.fillStyle = '#37474f';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.35, en.r * 0.68, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#76ff03'; ctx.lineWidth = en.boss ? 3 : 2;
+          ctx.strokeRect(-en.r * 0.42, -en.r * 0.3, en.r * 0.35, en.r * 0.25);
+          ctx.strokeRect(en.r * 0.08, -en.r * 0.38, en.r * 0.35, en.r * 0.25);
+          // Tape bridge
+          ctx.fillStyle = '#fff9c4';
+          ctx.fillRect(-en.r * 0.1, -en.r * 0.34, en.r * 0.2, en.r * 0.1);
+        } else if (en.bossType === 'brando') {
+          // Hidden Boss Brando: Beanie + big pastel pink bow + cuddly bunny vibe
+          ctx.fillStyle = '#5d4037';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.38, en.r * 0.62, Math.PI, 0); ctx.fill();
+          // Pastel Pink Bow on top
+          ctx.fillStyle = '#ff80ab';
+          ctx.strokeStyle = '#ad1457'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(-15, -en.r * 0.72, 13, 8, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(15, -en.r * 0.72, 13, 8, 0.35, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fce4ec';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.72, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Cute baby toy props around shoulders
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('👗', -en.r * 0.85, 6);
+          ctx.fillText('🧸', en.r * 0.85, 6);
+        } else if (en.bossType === 'shayla') {
+          if (!en.revealed) {
+            // Shrouded Mystery Silhouette with glowing ???
+            ctx.fillStyle = '#14191e';
+            ctx.beginPath(); ctx.arc(0, -en.r * 0.2, en.r * 0.78, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#ffd54f';
+            ctx.font = '900 32px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('?', 0, 4);
+          } else {
+            // Revealed Final Boss Shayla: Crown + sleek dark hair + diamond gold-tinted shades!
+            ctx.fillStyle = '#1a1210';
+            ctx.beginPath(); ctx.arc(0, -en.r * 0.38, en.r * 0.64, Math.PI * 0.9, Math.PI * 0.1); ctx.fill();
+            ctx.fillStyle = '#ffd54f';
+            ctx.strokeStyle = '#e65100'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-22, -en.r * 0.68);
+            ctx.lineTo(-14, -en.r * 1.12);
+            ctx.lineTo(-4, -en.r * 0.85);
+            ctx.lineTo(0, -en.r * 1.2);
+            ctx.lineTo(6, -en.r * 0.85);
+            ctx.lineTo(16, -en.r * 1.12);
+            ctx.lineTo(22, -en.r * 0.68);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#d500f9';
+            ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.roundRect(-24, -en.r * 0.36, 20, 14, 4);
+            ctx.roundRect(4, -en.r * 0.36, 20, 14, 4);
+            ctx.fill(); ctx.stroke();
+          }
+        } else if (en.type === 'driver') {
+          // Red racing cap + mini steering wheel prop
+          ctx.fillStyle = '#d32f2f';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.44, en.r * 0.56, Math.PI, 0); ctx.fill();
+          ctx.fillRect(-en.r * 0.56, -en.r * 0.48, en.r * 1.28, en.r * 0.18);
+          ctx.strokeStyle = '#222'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(en.r * 0.72, en.r * 0.15, 6, 0, Math.PI * 2); ctx.stroke();
+        } else if (en.type === 'granny') {
+          // Fluffy silver hair bun + pearl dots
+          ctx.fillStyle = '#eceff1';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.72, en.r * 0.34, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f3e5f5';
+          ctx.beginPath(); ctx.arc(0, -en.r * 0.35, en.r * 0.55, Math.PI, 0); ctx.fill();
+        } else if (en.type === 'browser') {
+          // Blue cap & holding a tiny glasses tray
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(en.r * 0.38, -2, 14, 9);
+          ctx.strokeStyle = '#006837'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(en.r * 0.38, -2, 14, 9);
+        }
+
+        // Expressive squinting eyes (skip for Shayla behind shades)
+        if (en.bossType !== 'shayla') {
+          ctx.strokeStyle = '#222';
+          ctx.lineWidth = en.boss ? 3 : 2;
+          const ew = en.r * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(-ew * 1.45, -en.r * 0.2); ctx.lineTo(-ew * 0.3, -en.r * 0.12);
+          ctx.moveTo(ew * 0.3, -en.r * 0.12); ctx.lineTo(ew * 1.45, -en.r * 0.2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Mini HP bar for damaged normal enemies
+        if (!en.boss && en.hp < en.maxHp) {
+          const bw = en.r * 2;
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(en.x - bw / 2, en.y - en.r - 11, bw, 4.5);
+          ctx.fillStyle = '#ff5252';
+          ctx.fillRect(en.x - bw / 2, en.y - en.r - 11, bw * Math.max(0, en.hp / en.maxHp), 4.5);
+        }
+      }
+
+      // ============================
+      // MAIN DRAW LOOP
+      // ============================
+      function draw() {
+        ctx.save();
+        ctx.fillStyle = '#b9dec8';
+        ctx.fillRect(0, 0, W, H);
+
+        const sx = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
+        const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 2 : 0;
+        const offsetX = Math.round(W / 2 - state.camX + sx);
+        const offsetY = Math.round(H / 2 - state.camY + sy);
+        ctx.translate(offsetX, offsetY);
+
+        // Main Showroom Retail Floor (polished cream & mint tiles)
+        const tile = 96;
+        const startX = Math.max(0, Math.floor((state.camX - W / 2) / tile) * tile);
+        const startY = Math.max(0, Math.floor((state.camY - H / 2) / tile) * tile);
+        const endX = Math.min(WORLD_W, state.camX + W / 2 + tile);
+        const endY = Math.min(WORLD_H, state.camY + H / 2 + tile);
+        for (let y = startY; y < endY; y += tile) {
+          for (let x = startX; x < endX; x += tile) {
+            const alt = ((x / tile) + (y / tile)) % 2 === 0;
+            ctx.fillStyle = alt ? '#f5fbf7' : '#e6f3eb';
+            ctx.fillRect(x, y, tile, tile);
+            ctx.strokeStyle = 'rgba(0,104,55,0.06)'; ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, tile, tile);
+          }
+        }
+
+        // 1. OPTOM ROOMS (Top Wing — 3 clinical eye exam rooms with wide open doorways!)
+        const optomRooms = [
+          { x: 60, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 1' },
+          { x: 580, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 2' },
+          { x: 1100, y: 40, w: 500, h: 420, label: 'OPTOM ROOM 3' }
+        ];
+        ctx.save();
+        for (const r of optomRooms) {
+          ctx.fillStyle = '#e0f2f1';
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeStyle = '#00695c'; ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w, r.y + r.h);
+          ctx.moveTo(r.x, r.y + r.h); ctx.lineTo(r.x + 120, r.y + r.h);
+          ctx.moveTo(r.x + r.w - 120, r.y + r.h); ctx.lineTo(r.x + r.w, r.y + r.h);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0,77,64,0.16)';
+          ctx.font = '900 24px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(r.label, r.x + r.w / 2, r.y + 52);
+          ctx.font = '900 32px Inter, sans-serif';
+          ctx.fillText('E  F  P', r.x + r.w / 2, r.y + 110);
+        }
+        ctx.restore();
+
+        // 2. STAFF ROOM (Top Right — Warm oak laminate flooring)
+        ctx.save();
+        ctx.fillStyle = '#efebe9';
+        ctx.fillRect(1700, 40, 840, 490);
+        ctx.strokeStyle = '#d7ccc8'; ctx.lineWidth = 2;
+        for (let py = 68; py < 530; py += 28) {
+          ctx.beginPath(); ctx.moveTo(1700, py); ctx.lineTo(2540, py); ctx.stroke();
+        }
+        ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(1700, 530); ctx.lineTo(1700, 40); ctx.lineTo(2540, 40); ctx.lineTo(2540, 530);
+        ctx.moveTo(1700, 530); ctx.lineTo(1920, 530);
+        ctx.moveTo(2220, 530); ctx.lineTo(2540, 530);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(93,64,55,0.22)';
+        ctx.font = '900 34px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('STAFF ROOM (ONLY)', 2120, 260);
+        ctx.restore();
+
+        // 3. PRE-TEST ROOMS (Left Wing — cool mint clinical zone)
+        ctx.save();
+        ctx.fillStyle = '#d8f3e5';
+        ctx.fillRect(40, 560, 420, 960);
+        ctx.strokeStyle = '#006837'; ctx.lineWidth = 6; ctx.setLineDash([16, 10]);
+        ctx.strokeRect(40, 560, 420, 960);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(0,104,55,0.22)';
+        ctx.font = '900 26px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.save(); ctx.translate(90, 1040); ctx.rotate(-Math.PI / 2);
+        ctx.fillText('PRE-TEST & DIAGNOSTICS', 0, 0);
+        ctx.restore();
+        ctx.restore();
+
+        // 4. DISPENSE & HICAPS ZONE (Bottom floor carpet accent)
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.08)';
+        ctx.beginPath(); ctx.roundRect(560, 1290, 1800, 260, 24); ctx.fill();
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.22)';
+        ctx.font = '900 28px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('DISPENSE DESKS & HICAPS CLAIMS', 1200, 1520);
+        ctx.restore();
+
+        // 5. Center Showroom Branding Decal
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 104, 55, 0.1)';
+        ctx.font = '900 54px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SPECSAVERS SHOWROOM', 1200, 625);
+        ctx.restore();
+
+        // 6. Front Entrance Mat (bottom center)
+        ctx.save();
+        ctx.fillStyle = '#004d28';
+        ctx.beginPath(); ctx.roundRect(1020, WORLD_H - 92, 360, 74, 10); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 18px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('WELCOME TO SPECSAVERS', 1200, WORLD_H - 50);
+        ctx.restore();
+
+        // Outer green wall border with white stripe
+        ctx.strokeStyle = '#006837';
+        ctx.lineWidth = 28;
+        ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 16, WORLD_W - 32, WORLD_H - 32);
+
+        // Eye-Drop aqua puddles
+        for (const p of puddles) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.68, p.life * 0.35);
+          const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, p.r);
+          g.addColorStop(0, '#b3e5fc'); g.addColorStop(1, '#0288d1');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#e1f5fe'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.restore();
+        }
+
+        // Junkie toxic sludge pools
+        for (const tp of toxicPools) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.65, tp.life * 0.35);
+          ctx.fillStyle = '#76ff03';
+          ctx.strokeStyle = '#33691e';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(tp.x, tp.y, tp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Shockwaves (including Snellen Chart Wave!)
+        for (const s of shockwaves) {
+          ctx.save();
+          const a = s.life / s.maxLife;
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = (s.snellen ? 11 : 8) * a + 2;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
+          if (s.snellen) {
+            ctx.fillStyle = '#006837';
+            ctx.font = `900 ${Math.round(22 + 16 * (1 - a))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('E  F  P', s.x, s.y - s.r * 0.55);
+            ctx.font = `800 ${Math.round(14 + 10 * (1 - a))}px Inter, sans-serif`;
+            ctx.fillText('T  O  Z  L  P', s.x, s.y + s.r * 0.65);
+          } else if (s.text) {
+            ctx.fillStyle = s.color;
+            ctx.font = `900 ${Math.round(18 + 20 * (1 - a))}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(s.text, s.x, s.y - s.r * 0.35);
+          }
+          ctx.restore();
+        }
+
+        // Orbs
+        for (const o of orbs) {
+          ctx.save();
+          if (o.kind === 'xp') {
+            ctx.fillStyle = '#00e676'; ctx.strokeStyle = '#004d28';
+          } else {
+            ctx.fillStyle = '#ffca28'; ctx.strokeStyle = '#e65100';
+          }
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // Zaylie's Rare Cart on floor
+        if (state.zaylie.active) {
+          const z = state.zaylie;
+          const pulse = 1 + Math.sin(state.time * 5) * 0.08;
+          ctx.save();
+          ctx.fillStyle = 'rgba(255, 213, 79, 0.25)';
+          ctx.strokeStyle = '#ffb300';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(z.x, z.y, 48 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#006837';
+          ctx.beginPath(); ctx.roundRect(z.x - 24, z.y - 16, 48, 32, 9); ctx.fill();
+          ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.fillStyle = '#ffd54f';
+          ctx.font = '900 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ZAYLIE SHOP', z.x, z.y - 26);
+          ctx.font = '20px sans-serif';
+          ctx.fillText('🛍️', z.x, z.y + 8);
+          ctx.restore();
+        }
+
+        // Specsavers Store Obstacles
+        for (const ob of obstacles) drawObstacle(ob);
+
+        // Enemies
+        for (const en of enemies) drawEnemy(en);
+
+        // Dash afterimages
+        for (const a of afterimages) {
+          ctx.save();
+          ctx.globalAlpha = (a.life / a.maxLife) * 0.42;
+          ctx.fillStyle = '#00c853';
+          ctx.beginPath(); ctx.arc(a.x, a.y, player.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Orbiting Designer Frames (custom vector spectacles!)
+        if (player.weapons.orbit) {
+          const lv = player.weapons.orbit;
+          const count = Math.min(5, 1 + lv);
+          const dist = 78 + lv * 8;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0,177,89,0.2)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(player.x, player.y, dist, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          for (let i = 0; i < count; i++) {
+            const ang = player.orbitAngle + (Math.PI * 2 * i) / count;
+            const ox = player.x + Math.cos(ang) * dist;
+            const oy = player.y + Math.sin(ang) * dist;
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(ang + Math.PI / 2);
+            ctx.fillStyle = 'rgba(128,222,234,0.55)';
+            ctx.strokeStyle = '#ffb300';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.roundRect(-14, -7, 12, 11, 3);
+            ctx.roundRect(2, -7, 12, 11, 3);
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(2, -2); ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Player shadow
+        const shScale = Math.max(0.45, 1 - player.z / 160);
+        ctx.fillStyle = 'rgba(0,0,0,0.24)';
+        ctx.beginPath(); ctx.ellipse(player.x, player.y + 14, player.r * 0.96 * shScale, 8 * shScale, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Player sprite (Specsavers Optometrist)
+        const py = player.y - player.z;
+        const pBob = player.z > 0 ? 0 : Math.sin(player.walkPhase) * 2;
+        ctx.save();
+        ctx.translate(player.x, py + pBob);
+        if (player.invuln > 0 && Math.floor(state.time * 18) % 2 === 0 && player.dashTimer <= 0) ctx.globalAlpha = 0.55;
+        ctx.fillStyle = player.hurtFlash > 0 ? '#ff5252' : '#006837';
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Lanyard V
+        ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(0, 14); ctx.lineTo(5, 6); ctx.stroke();
+        // Head
+        ctx.fillStyle = '#f5cfa8';
+        ctx.beginPath(); ctx.arc(0, -6, 11, 0, Math.PI * 2); ctx.fill();
+        // Iconic crisp Specsavers specs
+        ctx.fillStyle = '#e8f5ee'; ctx.strokeStyle = '#003d1f'; ctx.lineWidth = 2.4;
+        const gx = player.facing * 2;
+        ctx.beginPath();
+        ctx.roundRect(gx - 9.5, -10.5, 8.5, 7, 2);
+        ctx.roundRect(gx + 1, -10.5, 8.5, 7, 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Themed Weapon Projectiles
+        for (const pr of projectiles) {
+          ctx.save();
+          ctx.translate(pr.x, pr.y);
+          if (pr.kind === 'sunnies') {
+            ctx.rotate(pr.spin);
+            // Golden aura glint
+            ctx.fillStyle = 'rgba(255, 193, 7, 0.22)';
+            ctx.beginPath(); ctx.arc(0, 0, pr.r * 1.18, 0, Math.PI * 2); ctx.fill();
+            // Polarized Aviator Sunnies
+            ctx.fillStyle = '#004d28';
+            ctx.strokeStyle = '#ffd54f';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.roundRect(-15, -7, 13, 12, 4);
+            ctx.roundRect(2, -7, 13, 12, 4);
+            ctx.fill(); ctx.stroke();
+            // Bridge
+            ctx.beginPath(); ctx.moveTo(-2, -3); ctx.lineTo(2, -3); ctx.stroke();
+            // Crisp specular glint
+            ctx.strokeStyle = 'rgba(255,255,255,0.68)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(-11, -3); ctx.lineTo(-6, 2); ctx.moveTo(6, -3); ctx.lineTo(11, 2); ctx.stroke();
+          } else if (pr.kind === 'wipe') {
+            ctx.rotate(pr.spin);
+            // Soft microfiber glow
+            ctx.fillStyle = 'rgba(0,200,83,0.22)';
+            ctx.beginPath(); ctx.arc(0, 0, pr.r * 1.15, 0, Math.PI * 2); ctx.fill();
+            // Stitched cloth
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#00a152'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.roundRect(-pr.r * 0.72, -pr.r * 0.72, pr.r * 1.44, pr.r * 1.44, 4); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#80e27e'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 2]);
+            ctx.strokeRect(-pr.r * 0.5, -pr.r * 0.5, pr.r, pr.r);
+          } else if (pr.kind === 'laser') {
+            ctx.rotate(Math.atan2(pr.vy, pr.vx));
+            ctx.fillStyle = 'rgba(0,230,118,0.35)';
+            ctx.beginPath(); ctx.roundRect(-20, -6.5, 40, 13, 6); ctx.fill();
+            ctx.fillStyle = '#00e676';
+            ctx.beginPath(); ctx.roundRect(-15, -3.5, 30, 7, 3.5); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-10, -1.5, 20, 3);
+          } else {
+            // Rainbow Phoropter prism shard
+            ctx.rotate(pr.spin);
+            ctx.fillStyle = '#29b6f6';
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -10); ctx.lineTo(7, 0); ctx.lineTo(0, 10); ctx.lineTo(-7, 0);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Enemy bullets (spinning receipts & Shayla chaos orbs)
+        for (const b of enemyBullets) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          if (b.kind === 'baby_dress' || b.kind === 'rattle' || b.kind === 'pacifier' || b.kind === 'plushie') {
+            ctx.rotate(b.spin * 0.5);
+            ctx.fillStyle = 'rgba(255, 128, 171, 0.28)';
+            ctx.beginPath(); ctx.arc(0, 0, b.r + 3, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const icon = b.kind === 'baby_dress' ? '👗' : (b.kind === 'rattle' ? '🎀' : (b.kind === 'pacifier' ? '🍼' : '🧸'));
+            ctx.fillText(icon, 0, 0);
+          } else if (b.kind === 'clipboard') {
+            ctx.rotate(b.spin * 0.6);
+            ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('📋', 0, 0);
+          } else if (b.kind === 'shayla_orb') {
+            ctx.fillStyle = '#d500f9'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.rotate(b.spin);
+            ctx.fillStyle = '#fffde7'; ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 2;
+            ctx.fillRect(-6, -9, 12, 18); ctx.strokeRect(-6, -9, 12, 18);
+          }
+          ctx.restore();
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating damage text
+        ctx.textAlign = 'center';
+        for (const f of floats) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life * 1.6);
+          ctx.font = `900 ${f.size}px Inter, sans-serif`;
+          ctx.strokeStyle = 'rgba(0,0,0,0.68)'; ctx.lineWidth = 3;
+          ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        // Off-screen Zaylie arrow
+        if (state.zaylie.active && state.mode === 'playing') {
+          const sxZ = state.zaylie.x + offsetX;
+          const syZ = state.zaylie.y + offsetY;
+          if (sxZ < 20 || sxZ > W - 20 || syZ < 20 || syZ > H - 20) {
+            const ang = Math.atan2(syZ - H / 2, sxZ - W / 2);
+            const px = W / 2 + Math.cos(ang) * Math.min(W * 0.42, 260);
+            const py = H / 2 + Math.sin(ang) * Math.min(H * 0.36, 170);
+            ctx.save();
+            ctx.translate(px, py); ctx.rotate(ang);
+            ctx.fillStyle = '#ffb300'; ctx.strokeStyle = '#004d28'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -10); ctx.lineTo(-6, 0); ctx.lineTo(-10, 10); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // ============================
+      // PAUSE / GAMEOVER / VICTORY / LOOP
+      // ============================
+      function togglePause() {
+        if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('pause-modal').classList.add('active'); }
+        else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('pause-modal').classList.remove('active'); }
+      }
+
+      function endGame() {
+        state.mode = 'gameover';
+        const mins = String(Math.floor(state.time / 60)).padStart(2, '0');
+        const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
+        document.getElementById('go-time').textContent = `${mins}:${secs}`;
+        document.getElementById('go-kills').textContent = state.kills;
+        document.getElementById('go-lvl').textContent = player.level;
+        document.getElementById('go-coins').textContent = `$${state.coins}`;
+        document.getElementById('go-reason').textContent = state.bossActive ? `${state.bossActive.name} took over the store!` : 'The customer queue finally overwhelmed the store floor.';
+        document.getElementById('gameover-modal').classList.add('active');
+      }
+
+      document.getElementById('start-btn').addEventListener('click', () => { unlockAudio(); resetGame(false); });
+      document.getElementById('continue-btn').addEventListener('click', () => { unlockAudio(); continueFromCheckpoint(); });
+      document.getElementById('retry-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
+      document.getElementById('pause-btn').addEventListener('click', () => { unlockAudio(); togglePause(); });
+      document.getElementById('resume-btn').addEventListener('click', () => { unlockAudio(); togglePause(); });
+      document.getElementById('restart-pause-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
+      document.getElementById('vic-restart-btn').addEventListener('click', () => { unlockAudio(); resetGame(); });
+      document.getElementById('endless-btn').addEventListener('click', () => {
+        unlockAudio(); state.endless = true; state.nextBossTime = state.time + 45; hideAllModals(); state.mode = 'playing'; showToast('♾ Endless Shift activated!');
+      });
+
+      let lastTs = 0, rafId = null;
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        resize();
+        if (rafId) cancelAnimationFrame(rafId);
+        player.x = WORLD_W / 2; player.y = WORLD_H / 2; player.z = 0; player.r = 18; player.facing = 1; player.weapons = { sunnies: 1 }; player.orbitAngle = 0; player.walkPhase = 0;
+        refreshContinueButton();
+        lastTs = 0;
+        rafId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
