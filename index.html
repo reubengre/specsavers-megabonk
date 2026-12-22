@@ -1016,6 +1016,7 @@
           </div>
           <div id="mp-player-list" style="text-align:left; background:#fff; border:2px solid #c8e6c9; border-radius:12px; padding:8px; margin-bottom:10px; font-size:12px; font-weight:700;"></div>
           <button class="primary-btn" id="mp-start-game-btn" type="button" style="display:none;">▶ START CO-OP SHIFT</button>
+          <div style="font-size:11px; color:#006837; font-weight:700; margin-bottom:6px;">Bosses scale automatically: +80% HP & +15% DMG per extra player.</div>
           <div id="mp-waiting-msg" style="font-size:12px; color:#4f6f5b; font-weight:700;">Waiting for host to start the shift...</div>
         </div>
         <div id="mp-status" style="font-size:11px; font-weight:700; color:#b71c1c; margin-top:8px; min-height:16px;"></div>
@@ -2144,6 +2145,12 @@
       }
 
       function spawnBoss(bossDef) {
+        const pCount = mp.active ? Math.max(1, Object.keys(mp.peers).length) : 1;
+        const hpCoopMult = 1 + (pCount - 1) * 0.8;   // 1P=1x, 2P=1.8x, 3P=2.6x, 4P=3.4x
+        const dmgCoopMult = 1 + (pCount - 1) * 0.15; // 1P=1x, 2P=1.15x, 3P=1.3x, 4P=1.45x
+        const scaledHp = Math.round(bossDef.hp * hpCoopMult);
+        const scaledDmg = Math.round(bossDef.dmg * dmgCoopMult);
+        const displayName = pCount > 1 ? `${bossDef.name} (${pCount}P)` : bossDef.name;
         const ang = Math.random() * Math.PI * 2;
         const dist = 260;
         const x = Math.max(120, Math.min(WORLD_W - 120, player.x + Math.cos(ang) * dist));
@@ -2152,10 +2159,12 @@
           id: nextEnemyId++,
           type: 'boss',
           ...bossDef,
+          name: displayName,
+          dmg: scaledDmg,
           boss: true,
           x, y,
-          hp: bossDef.hp,
-          maxHp: bossDef.hp,
+          hp: scaledHp,
+          maxHp: scaledHp,
           kx: 0, ky: 0, flash: 0, orbitCd: 0, slowTimer: 0,
           attackTimer: 1.8, summonTimer: 7.5, wobble: 0, phase: 1
         };
@@ -3474,6 +3483,27 @@
         }
 
         ctx.restore();
+
+        // Off-screen Teammate arrows in Multiplayer
+        if (mp.active && state.mode === 'playing') {
+          Object.values(mp.peers).forEach(tp => {
+            if (tp.id === mp.myId) return;
+            const sxT = tp.x + offsetX;
+            const syT = tp.y + offsetY;
+            if (sxT < 18 || sxT > W - 18 || syT < 18 || syT > H - 18) {
+              const ang = Math.atan2(syT - H / 2, sxT - W / 2);
+              const px = W / 2 + Math.cos(ang) * Math.min(W * 0.42, 260);
+              const py = H / 2 + Math.sin(ang) * Math.min(H * 0.36, 170);
+              ctx.save();
+              ctx.translate(px, py); ctx.rotate(ang);
+              ctx.fillStyle = tp.color || '#1e88e5';
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+              ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-9, -8); ctx.lineTo(-5, 0); ctx.lineTo(-9, 8); ctx.closePath();
+              ctx.fill(); ctx.stroke();
+              ctx.restore();
+            }
+          });
+        }
 
         // Off-screen Zaylie arrow
         if (state.zaylie.active && state.mode === 'playing') {
