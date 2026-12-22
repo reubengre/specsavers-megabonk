@@ -2422,8 +2422,8 @@
           spawnEnemy(type);
         }
 
-        // 3-Boss Progression: Mega-Karen (40s) -> Frame Junkie (95s) -> Shayla (150s)
-        if (!state.bossActive && state.time >= state.nextBossTime) {
+        // Boss Progression (disabled completely in PvP Arena mode!)
+        if (!(mp.active && mp.gameMode === 'pvp') && !state.bossActive && state.time >= state.nextBossTime) {
           if (state.bossIndex < BOSS_DEFS.length) {
             spawnBoss(BOSS_DEFS[state.bossIndex]);
             state.bossIndex++;
@@ -2730,10 +2730,22 @@
           afterimages[i].life -= dt; if (afterimages[i].life <= 0) afterimages.splice(i, 1);
         }
 
-        // Multiplayer state sync (~14 Hz)
+        // Smoothly interpolate all remote players every frame (zero choppiness!)
         if (mp.active) {
+          const lerpAlpha = Math.min(1, dt * 16);
+          Object.values(mp.peers).forEach(tp => {
+            if (tp.id === mp.myId) return;
+            if (tp.tx !== undefined) {
+              if (tp.rx === undefined) { tp.rx = tp.tx; tp.ry = tp.ty; tp.rz = tp.tz || 0; }
+              tp.rx += (tp.tx - tp.rx) * lerpAlpha;
+              tp.ry += (tp.ty - tp.ry) * lerpAlpha;
+              tp.rz += ((tp.tz || 0) - tp.rz) * lerpAlpha;
+              tp.x = tp.rx; tp.y = tp.ry; tp.z = tp.rz;
+            }
+          });
+          // Multiplayer state sync (~28 Hz for silky smooth motion!)
           mp.syncTimer += dt;
-          if (mp.syncTimer >= 0.07) {
+          if (mp.syncTimer >= 0.035) {
             mp.syncTimer = 0;
             if (mp.role === 'host') {
               if (mp.peers['host']) {
@@ -2766,7 +2778,7 @@
         const secs = String(Math.floor(state.time % 60)).padStart(2, '0');
         document.getElementById('timer-text').textContent = `${mins}:${secs}`;
         document.getElementById('wave-text').textContent = `W${state.wave}`;
-        document.getElementById('boss-prog-text').textContent = state.endless ? `♾T${state.endlessLevel}` : `B${Math.min(5, state.bossIndex)}/5`;
+        document.getElementById('boss-prog-text').textContent = (mp.active && mp.gameMode === 'pvp') ? '⚔️ PVP' : (state.endless ? `♾T${state.endlessLevel}` : `B${Math.min(5, state.bossIndex)}/5`);
         document.getElementById('kills-text').textContent = state.kills;
         document.getElementById('coin-text').textContent = state.coins;
         document.getElementById('bonk-cd').style.transform = `scaleY(${player.z > 0 ? 0 : (player.bonkCd > 0 ? Math.min(1, player.bonkCd / player.bonkMaxCd) : 0)})`;
@@ -3358,8 +3370,11 @@
             if (tp.id === mp.myId) return;
             ctx.save();
             ctx.fillStyle = 'rgba(0,0,0,0.2)';
-            ctx.beginPath(); ctx.ellipse(tp.x, tp.y + 13, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.translate(tp.x, tp.y - (tp.z || 0));
+            const drawX = tp.rx !== undefined ? tp.rx : tp.x;
+            const drawY = tp.ry !== undefined ? tp.ry : tp.y;
+            const drawZ = tp.rz !== undefined ? tp.rz : (tp.z || 0);
+            ctx.beginPath(); ctx.ellipse(drawX, drawY + 13, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.translate(drawX, drawY - drawZ);
             ctx.fillStyle = tp.color || '#1e88e5';
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -3908,7 +3923,9 @@
           mpRenderLobby();
           mpBroadcast({ t: 'lobby', peers: mp.peers });
         } else if (msg.t === 'pstate' && mp.peers[pid]) {
-          Object.assign(mp.peers[pid], { x: msg.x, y: msg.y, z: msg.z, facing: msg.facing });
+          const p = mp.peers[pid];
+          p.tx = msg.x; p.ty = msg.y; p.tz = msg.z || 0; p.facing = msg.facing;
+          if (p.rx === undefined) { p.rx = msg.x; p.ry = msg.y; p.rz = msg.z || 0; }
         } else if (msg.t === 'pvp_hit' && state.mode === 'playing' && mp.gameMode === 'pvp' && mp.pvpOpen) {
           if (msg.target === 'host') {
             damagePlayer(msg.dmg || 16);
@@ -3956,7 +3973,20 @@
             showToast('👥 Co-op Shift started!');
           }
         } else if (msg.t === 'snap') {
-          if (msg.peers) mp.peers = msg.peers;
+          if (msg.peers) {
+            Object.entries(msg.peers).forEach(([id, np]) => {
+              if (!mp.peers[id]) {
+                mp.peers[id] = { ...np, rx: np.x, ry: np.y, rz: np.z || 0, tx: np.x, ty: np.y, tz: np.z || 0 };
+              } else {
+                const cur = mp.peers[id];
+                cur.name = np.name; cur.color = np.color; cur.facing = np.facing;
+                cur.hp = np.hp; cur.maxHp = np.maxHp;
+                cur.tx = np.x; cur.ty = np.y; cur.tz = np.z || 0;
+                if (cur.rx === undefined) { cur.rx = np.x; cur.ry = np.y; cur.rz = np.z || 0; }
+              }
+            });
+            Object.keys(mp.peers).forEach(id => { if (!msg.peers[id]) delete mp.peers[id]; });
+          }
           if (Array.isArray(msg.enemies)) mp.remoteEnemies = msg.enemies;
           if (Array.isArray(msg.bullets)) mp.remoteBullets = msg.bullets;
           state.time = msg.time; state.wave = msg.wave; state.kills = msg.kills; state.bossIndex = msg.bossIndex;
