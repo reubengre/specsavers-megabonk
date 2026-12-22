@@ -1020,6 +1020,7 @@
             <div style="font-size:10px; font-weight:800; color:#4f6f5b; text-transform:uppercase;">Room Code</div>
             <div id="mp-room-code" style="font-size:32px; font-weight:900; letter-spacing:6px; color:#006837;">----</div>
             <button class="primary-btn small green" id="mp-copy-btn" type="button" style="margin-top:4px;">📋 Copy Code</button>
+            <button class="primary-btn small" id="mp-newcode-btn" type="button" style="margin-top:4px; background:rgba(0,0,0,0.08); color:#0b2e1b; border-color:#81c784;">🔄 Reset Room</button>
           </div>
           <div id="mp-player-list" style="text-align:left; background:#fff; border:2px solid #c8e6c9; border-radius:12px; padding:8px; margin-bottom:10px; font-size:12px; font-weight:700;"></div>
           <button class="primary-btn" id="mp-start-game-btn" type="button" style="display:none;">▶ START CO-OP SHIFT</button>
@@ -3771,18 +3772,23 @@
         mp.myId = 'host';
         mpSetStatus('Creating room...', false);
         const peerOpts = {
-          debug: 0,
+          host: '0.peerjs.com',
+          port: 443,
+          secure: true,
+          path: '/',
+          pingInterval: 5000,
+          debug: 1,
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
               { urls: 'stun:stun1.l.google.com:19302' },
-              { urls: 'stun:stun2.l.google.com:19302' },
               { urls: 'stun:stun.cloudflare.com:3478' }
             ]
           }
         };
         mp.peer = new Peer('specbonk-mp-' + mp.code, peerOpts);
         mp.peer.on('disconnected', () => {
+          mpSetStatus('🟡 Reconnecting room ' + mp.code + '...', false);
           try { if (mp.peer && !mp.peer.destroyed) mp.peer.reconnect(); } catch (e) {}
         });
         mp.peer.on('open', () => {
@@ -3791,7 +3797,7 @@
           document.getElementById('mp-home-panel').style.display = 'none';
           document.getElementById('mp-lobby-panel').style.display = 'block';
           document.getElementById('mp-room-code').textContent = mp.code;
-          mpSetStatus('Share this 4-digit code with your team!', false);
+          mpSetStatus('🟢 Room ' + mp.code + ' LIVE — keep this tab open while friends join!', false);
           mpRenderLobby();
         });
         mp.peer.on('connection', conn => {
@@ -3805,7 +3811,13 @@
             mpBroadcast({ t: 'lobby', peers: mp.peers });
           });
         });
-        mp.peer.on('error', err => mpSetStatus('Connection error: ' + (err.type || err.message), true));
+        mp.peer.on('error', err => {
+          if (err && err.type === 'unavailable-id') {
+            mpHostRoom();
+            return;
+          }
+          mpSetStatus('🔴 Host error (' + (err.type || 'network') + ') — check internet or disable ad-blocker for 0.peerjs.com.', true);
+        });
       }
 
       function mpJoinRoom() {
@@ -3819,12 +3831,16 @@
         mp.role = 'client';
         mpSetStatus('Joining room ' + code + '...', false);
         const peerOpts = {
-          debug: 0,
+          host: '0.peerjs.com',
+          port: 443,
+          secure: true,
+          path: '/',
+          pingInterval: 5000,
+          debug: 1,
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
               { urls: 'stun:stun1.l.google.com:19302' },
-              { urls: 'stun:stun2.l.google.com:19302' },
               { urls: 'stun:stun.cloudflare.com:3478' }
             ]
           }
@@ -3876,7 +3892,11 @@
             setTimeout(attemptConnect, 800);
             return;
           }
-          mpSetStatus('Join error: ' + (err.type || err.message) + ' — double-check the 4-digit code.', true);
+          if (err && err.type === 'peer-unavailable') {
+            mpSetStatus('🔴 Room ' + code + ' not found on server. Ask the host to tap Host New Room and wait for 🟢 Room LIVE.', true);
+          } else {
+            mpSetStatus('🔴 Join error (' + (err.type || err.message) + ') — check the 4-digit code.', true);
+          }
         });
       }
 
@@ -3974,6 +3994,12 @@
       });
       document.getElementById('mp-host-btn').addEventListener('click', mpHostRoom);
       document.getElementById('mp-join-btn').addEventListener('click', mpJoinRoom);
+      document.getElementById('mp-newcode-btn').addEventListener('click', () => {
+        mpCleanup();
+        document.getElementById('mp-home-panel').style.display = 'flex';
+        document.getElementById('mp-lobby-panel').style.display = 'none';
+        mpSetStatus('');
+      });
       document.getElementById('mp-copy-btn').addEventListener('click', () => {
         if (navigator.clipboard) navigator.clipboard.writeText(mp.code).catch(() => {});
         showToast('📋 Room code copied: ' + mp.code);
