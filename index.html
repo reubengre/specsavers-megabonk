@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Specsavers Megabonk — Optical Rush</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --ss-dark: #003e20;
@@ -861,6 +862,7 @@
         </div>
         <div style="margin-top:10px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
           <button class="primary-btn small" id="fs-start-btn" type="button" style="background:rgba(255,255,255,0.18); color:#fff; border-color:rgba(255,255,255,0.75);">⛶ FULLSCREEN</button>
+          <button class="primary-btn small" id="mp-start-btn" type="button" style="background:rgba(33,150,243,0.32); color:#fff; border-color:#90caf9;">👥 MULTIPLAYER</button>
           <button class="primary-btn small" id="sb-start-btn" type="button" style="background:rgba(255,213,79,0.25); color:#fff; border-color:#ffd54f;">🏆 SCOREBOARD</button>
         </div>
         <div style="margin-top:8px; font-size:11px; color:#b9e8cb;">Desktop: WASD / Arrows • Space = Bonk • Shift = Dash</div>
@@ -985,6 +987,38 @@
           <div id="go-sb-list"></div>
         </div>
         <button class="primary-btn" id="retry-btn" type="button">▶ CLOCK BACK IN</button>
+      </div>
+    </div>
+
+    <!-- Multiplayer Lobby Modal -->
+    <div class="modal-backdrop" id="mp-modal">
+      <div class="modal-card" style="max-width:520px; text-align:center;">
+        <div class="modal-title">
+          <h2>👥 Co-op Multiplayer</h2>
+          <button class="primary-btn small green" id="close-mp-btn" type="button">Close</button>
+        </div>
+        <p style="font-size:12px; color:#355844; margin:0 0 10px;">Play together on separate phones or PCs! One player hosts a room code and up to 3 teammates join.</p>
+        <div class="score-submit" style="max-width:340px; margin:0 auto 10px;">
+          <input class="score-input" id="mp-name-input" type="text" maxlength="12" placeholder="Your name..." />
+        </div>
+        <div id="mp-home-panel" style="display:flex; flex-direction:column; gap:10px; align-items:center;">
+          <button class="primary-btn green" id="mp-host-btn" type="button">🏠 Host New Room</button>
+          <div style="display:flex; gap:6px; align-items:center; justify-content:center; width:100%; max-width:320px;">
+            <input class="score-input" id="mp-code-input" type="text" maxlength="4" placeholder="4-digit code" style="text-align:center; letter-spacing:3px; font-size:15px;" inputmode="numeric" />
+            <button class="primary-btn small" id="mp-join-btn" type="button">Join</button>
+          </div>
+        </div>
+        <div id="mp-lobby-panel" style="display:none;">
+          <div style="background:#e8f5ee; border:2.5px dashed #006837; border-radius:14px; padding:10px; margin:6px 0 10px;">
+            <div style="font-size:10px; font-weight:800; color:#4f6f5b; text-transform:uppercase;">Room Code</div>
+            <div id="mp-room-code" style="font-size:32px; font-weight:900; letter-spacing:6px; color:#006837;">----</div>
+            <button class="primary-btn small green" id="mp-copy-btn" type="button" style="margin-top:4px;">📋 Copy Code</button>
+          </div>
+          <div id="mp-player-list" style="text-align:left; background:#fff; border:2px solid #c8e6c9; border-radius:12px; padding:8px; margin-bottom:10px; font-size:12px; font-weight:700;"></div>
+          <button class="primary-btn" id="mp-start-game-btn" type="button" style="display:none;">▶ START CO-OP SHIFT</button>
+          <div id="mp-waiting-msg" style="font-size:12px; color:#4f6f5b; font-weight:700;">Waiting for host to start the shift...</div>
+        </div>
+        <div id="mp-status" style="font-size:11px; font-weight:700; color:#b71c1c; margin-top:8px; min-height:16px;"></div>
       </div>
     </div>
 
@@ -1775,6 +1809,7 @@
         state.shake = Math.max(state.shake, 12);
         state.hitstop = 0.045;
         SFX.bonk();
+        if (mp.active && mp.role === 'client' && mp.hostConn && mp.hostConn.open) { try { mp.hostConn.send({ t: 'bonk', x: player.x, y: player.y }); } catch (e) {} }
 
         shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: radius, life: 0.36, maxLife: 0.36, color: '#00c853', text: 'MEGABONK!' });
         spawnBurst(player.x, player.y, '#69f0ae', 18, 210);
@@ -2632,6 +2667,30 @@
           afterimages[i].life -= dt; if (afterimages[i].life <= 0) afterimages.splice(i, 1);
         }
 
+        // Multiplayer state sync (~14 Hz)
+        if (mp.active) {
+          mp.syncTimer += dt;
+          if (mp.syncTimer >= 0.07) {
+            mp.syncTimer = 0;
+            if (mp.role === 'host') {
+              if (mp.peers['host']) {
+                Object.assign(mp.peers['host'], { x: player.x, y: player.y, z: player.z, facing: player.facing, hp: Math.round(player.hp), maxHp: player.maxHp });
+              }
+              const bossEn = state.bossActive;
+              mpBroadcast({
+                t: 'snap',
+                time: state.time, wave: state.wave, kills: state.kills, bossIndex: state.bossIndex,
+                peers: mp.peers,
+                enemies: enemies.slice(0, 65).map(e => ({ x: Math.round(e.x), y: Math.round(e.y), r: e.r, body: e.body, skin: e.skin, type: e.type, boss: !!e.boss, bossType: e.bossType, revealed: !!e.revealed, hp: Math.round(e.hp), maxHp: e.maxHp, wobble: e.wobble })),
+                bullets: enemyBullets.slice(0, 40).map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: b.r, kind: b.kind, spin: b.spin })),
+                boss: bossEn ? { name: bossEn.name, hp: Math.round(bossEn.hp), maxHp: bossEn.maxHp } : null
+              });
+            } else if (mp.role === 'client' && mp.hostConn && mp.hostConn.open) {
+              try { mp.hostConn.send({ t: 'pstate', x: Math.round(player.x), y: Math.round(player.y), z: Math.round(player.z), facing: player.facing }); } catch (e) {}
+            }
+          }
+        }
+
         updateHUD();
       }
 
@@ -3215,8 +3274,28 @@
         // Specsavers Store Obstacles
         for (const ob of obstacles) drawObstacle(ob);
 
-        // Enemies
-        for (const en of enemies) drawEnemy(en);
+        // Remote Multiplayer Teammates (with colored polo + name tags!)
+        if (mp.active) {
+          Object.values(mp.peers).forEach(tp => {
+            if (tp.id === mp.myId) return;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath(); ctx.ellipse(tp.x, tp.y + 13, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.translate(tp.x, tp.y - (tp.z || 0));
+            ctx.fillStyle = tp.color || '#1e88e5';
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f5cfa8';
+            ctx.beginPath(); ctx.arc(0, -6, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0b2e1b'; ctx.font = '900 10px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(tp.name || 'Ally', 0, -24);
+            ctx.restore();
+          });
+        }
+
+        // Enemies (local on Host/Solo, synced snapshot on Client)
+        const drawEnemiesList = (mp.active && mp.role === 'client') ? mp.remoteEnemies : enemies;
+        for (const en of drawEnemiesList) drawEnemy(en);
 
         // Dash afterimages
         for (const a of afterimages) {
@@ -3341,7 +3420,8 @@
         }
 
         // Enemy bullets (high-contrast halo so dodging is always crystal clear!)
-        for (const b of enemyBullets) {
+        const drawBulletsList = (mp.active && mp.role === 'client') ? mp.remoteBullets : enemyBullets;
+        for (const b of drawBulletsList) {
           ctx.save();
           ctx.translate(b.x, b.y);
           ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
@@ -3480,6 +3560,190 @@
         hideAllModals();
         state.mode = 'playing';
         showToast('♾ Endless Shift! Enemies & bosses now scale infinitely!');
+      });
+
+      // ============================
+      // MULTIPLAYER (PeerJS WebRTC P2P)
+      // ============================
+      const MP_COLORS = ['#006837', '#1e88e5', '#fb8c00', '#8e24aa'];
+      const mp = {
+        active: false,
+        role: null, // 'host' | 'client'
+        code: '',
+        peer: null,
+        conns: {},       // host: peerId -> DataConnection
+        hostConn: null,  // client: DataConnection to host
+        myId: 'host',
+        myName: 'Optom',
+        peers: {},       // peerId -> { id, name, color, x, y, z, facing, hp, maxHp }
+        syncTimer: 0,
+        remoteEnemies: [],
+        remoteBullets: []
+      };
+
+      function mpSetStatus(msg, isErr = false) {
+        const el = document.getElementById('mp-status');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.color = isErr ? '#b71c1c' : '#006837';
+      }
+
+      function mpRenderLobby() {
+        const list = document.getElementById('mp-player-list');
+        if (!list) return;
+        const rows = Object.values(mp.peers).map(p =>
+          `<div style="display:flex;align-items:center;gap:8px;padding:3px 2px;"><span style="width:12px;height:12px;border-radius:50%;background:${p.color};display:inline-block;border:1.5px solid #222;"></span><span>${String(p.name || 'Optom').replace(/[<>]/g,'')}${p.id === 'host' ? ' 👑' : ''}</span></div>`
+        );
+        list.innerHTML = rows.join('') || '<div>No players connected yet.</div>';
+        document.getElementById('mp-start-game-btn').style.display = mp.role === 'host' ? 'inline-flex' : 'none';
+        document.getElementById('mp-waiting-msg').style.display = mp.role === 'client' ? 'block' : 'none';
+      }
+
+      function mpCleanup() {
+        try { if (mp.peer) mp.peer.destroy(); } catch (e) {}
+        mp.peer = null; mp.conns = {}; mp.hostConn = null;
+        mp.active = false; mp.role = null; mp.code = ''; mp.peers = {};
+        mp.remoteEnemies = []; mp.remoteBullets = [];
+      }
+
+      function mpBroadcast(msg) {
+        if (mp.role !== 'host') return;
+        Object.values(mp.conns).forEach(c => {
+          if (c && c.open) { try { c.send(msg); } catch (e) {} }
+        });
+      }
+
+      function mpHostRoom() {
+        if (typeof Peer === 'undefined') { mpSetStatus('Multiplayer library failed to load (check internet).', true); return; }
+        mpCleanup();
+        mp.myName = (document.getElementById('mp-name-input').value || 'Host').trim().slice(0, 12) || 'Host';
+        try { localStorage.setItem(NAME_KEY, mp.myName); } catch (e) {}
+        mp.code = String(Math.floor(1000 + Math.random() * 9000));
+        mp.role = 'host';
+        mp.myId = 'host';
+        mpSetStatus('Creating room...', false);
+        mp.peer = new Peer('specbonk-mp-' + mp.code);
+        mp.peer.on('open', () => {
+          mp.active = true;
+          mp.peers['host'] = { id: 'host', name: mp.myName, color: MP_COLORS[0], x: 825, y: 405, z: 0, facing: 1, hp: 100, maxHp: 100 };
+          document.getElementById('mp-home-panel').style.display = 'none';
+          document.getElementById('mp-lobby-panel').style.display = 'block';
+          document.getElementById('mp-room-code').textContent = mp.code;
+          mpSetStatus('Share this 4-digit code with your team!', false);
+          mpRenderLobby();
+        });
+        mp.peer.on('connection', conn => {
+          if (Object.keys(mp.peers).length >= 4) { conn.close(); return; }
+          conn.on('open', () => { mp.conns[conn.peer] = conn; });
+          conn.on('data', data => mpHandleHostMsg(conn.peer, data));
+          conn.on('close', () => {
+            delete mp.conns[conn.peer];
+            delete mp.peers[conn.peer];
+            mpRenderLobby();
+            mpBroadcast({ t: 'lobby', peers: mp.peers });
+          });
+        });
+        mp.peer.on('error', err => mpSetStatus('Connection error: ' + (err.type || err.message), true));
+      }
+
+      function mpJoinRoom() {
+        if (typeof Peer === 'undefined') { mpSetStatus('Multiplayer library failed to load (check internet).', true); return; }
+        const code = (document.getElementById('mp-code-input').value || '').replace(/\D/g, '').slice(0, 4);
+        if (code.length !== 4) { mpSetStatus('Enter the 4-digit room code.', true); return; }
+        mpCleanup();
+        mp.myName = (document.getElementById('mp-name-input').value || 'Player').trim().slice(0, 12) || 'Player';
+        try { localStorage.setItem(NAME_KEY, mp.myName); } catch (e) {}
+        mp.code = code;
+        mp.role = 'client';
+        mpSetStatus('Joining room ' + code + '...', false);
+        mp.peer = new Peer();
+        mp.peer.on('open', id => {
+          mp.myId = id;
+          const conn = mp.peer.connect('specbonk-mp-' + code, { reliable: true });
+          mp.hostConn = conn;
+          conn.on('open', () => {
+            mp.active = true;
+            document.getElementById('mp-home-panel').style.display = 'none';
+            document.getElementById('mp-lobby-panel').style.display = 'block';
+            document.getElementById('mp-room-code').textContent = code;
+            mpSetStatus('Connected to room ' + code + '!', false);
+            conn.send({ t: 'join', name: mp.myName });
+          });
+          conn.on('data', data => mpHandleClientMsg(data));
+          conn.on('close', () => { mpSetStatus('Host disconnected.', true); });
+          conn.on('error', () => mpSetStatus('Could not reach host.', true));
+        });
+        mp.peer.on('error', err => mpSetStatus('Join error: ' + (err.type || err.message), true));
+      }
+
+      function mpHandleHostMsg(pid, msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'join') {
+          const idx = Object.keys(mp.peers).length % MP_COLORS.length;
+          mp.peers[pid] = { id: pid, name: String(msg.name || 'Player').slice(0, 12), color: MP_COLORS[idx], x: 825 + idx * 36, y: 405, z: 0, facing: 1, hp: 100, maxHp: 100 };
+          mpRenderLobby();
+          mpBroadcast({ t: 'lobby', peers: mp.peers });
+        } else if (msg.t === 'pstate' && mp.peers[pid]) {
+          Object.assign(mp.peers[pid], { x: msg.x, y: msg.y, z: msg.z, facing: msg.facing });
+        } else if (msg.t === 'bonk' && state.mode === 'playing') {
+          // Teammate Megabonk slam deals real damage on Host!
+          const radius = 135;
+          shockwaves.push({ x: msg.x, y: msg.y, r: 10, maxR: radius, life: 0.34, maxLife: 0.34, color: '#42a5f5', text: 'CO-OP BONK!' });
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const en = enemies[i];
+            if (Math.hypot(en.x - msg.x, en.y - msg.y) <= radius + en.r) {
+              damageEnemy(en, 65 + player.level * 12, Math.random() < 0.25, true);
+            }
+          }
+        }
+      }
+
+      function mpHandleClientMsg(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'lobby') {
+          mp.peers = msg.peers || {};
+          mpRenderLobby();
+        } else if (msg.t === 'start') {
+          unlockAudio(); startBGM();
+          resetGame(true);
+          showToast('👥 Co-op Shift started!');
+        } else if (msg.t === 'snap') {
+          if (msg.peers) mp.peers = msg.peers;
+          if (Array.isArray(msg.enemies)) mp.remoteEnemies = msg.enemies;
+          if (Array.isArray(msg.bullets)) mp.remoteBullets = msg.bullets;
+          state.time = msg.time; state.wave = msg.wave; state.kills = msg.kills; state.bossIndex = msg.bossIndex;
+          if (msg.boss) {
+            document.getElementById('boss-bar-wrap').classList.add('active');
+            document.getElementById('boss-name').textContent = msg.boss.name;
+            document.getElementById('boss-fill').style.width = `${Math.max(0, (msg.boss.hp / msg.boss.maxHp) * 100)}%`;
+          } else {
+            document.getElementById('boss-bar-wrap').classList.remove('active');
+          }
+        }
+      }
+
+      document.getElementById('mp-start-btn').addEventListener('click', () => {
+        try { document.getElementById('mp-name-input').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+        document.getElementById('mp-home-panel').style.display = mp.active ? 'none' : 'flex';
+        document.getElementById('mp-lobby-panel').style.display = mp.active ? 'block' : 'none';
+        mpSetStatus('');
+        document.getElementById('mp-modal').classList.add('active');
+      });
+      document.getElementById('close-mp-btn').addEventListener('click', () => {
+        document.getElementById('mp-modal').classList.remove('active');
+      });
+      document.getElementById('mp-host-btn').addEventListener('click', mpHostRoom);
+      document.getElementById('mp-join-btn').addEventListener('click', mpJoinRoom);
+      document.getElementById('mp-copy-btn').addEventListener('click', () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(mp.code).catch(() => {});
+        showToast('📋 Room code copied: ' + mp.code);
+      });
+      document.getElementById('mp-start-game-btn').addEventListener('click', () => {
+        if (mp.role !== 'host') return;
+        unlockAudio(); startBGM();
+        mpBroadcast({ t: 'start' });
+        resetGame(true);
+        showToast('👥 Co-op Shift started!');
       });
 
       let lastTs = 0, rafId = null;
