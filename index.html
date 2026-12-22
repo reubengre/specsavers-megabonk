@@ -801,6 +801,8 @@
               <div class="bar-fill hp" id="boss-fill" style="width:100%; background:linear-gradient(90deg,#d50000,#ff4081);"></div>
             </div>
           </div>
+          <div id="pvp-pill" style="display:none; padding:4px 12px; border-radius:999px; background:rgba(183,28,28,0.92); border:2px solid #ffd54f; font-size:11px; font-weight:900; color:#fff; box-shadow:0 3px 10px rgba(0,0,0,0.3);"></div>
+          <div id="event-pill" style="display:none; padding:3px 11px; border-radius:999px; background:rgba(0,104,55,0.92); border:1.5px solid #69f0ae; font-size:10px; font-weight:800; color:#e8f5ee;"></div>
           <button id="zaylie-btn" type="button">🛍️ ZAYLIE'S CART OPEN!</button>
         </div>
 
@@ -1002,6 +1004,11 @@
           <input class="score-input" id="mp-name-input" type="text" maxlength="12" placeholder="Your name..." />
         </div>
         <div id="mp-home-panel" style="display:flex; flex-direction:column; gap:10px; align-items:center;">
+          <div style="display:flex; gap:8px; justify-content:center; margin-bottom:2px;">
+            <button class="primary-btn small green" id="mp-mode-coop" type="button" style="border-color:#006837;">🤝 CO-OP</button>
+            <button class="primary-btn small" id="mp-mode-pvp" type="button" style="background:rgba(229,57,53,0.14); color:#b71c1c; border-color:#e53935;">⚔️ PVP ARENA</button>
+          </div>
+          <div id="mp-mode-desc" style="font-size:11px; color:#355844; font-weight:700;">Co-op: Team up against all 5 bosses!</div>
           <button class="primary-btn green" id="mp-host-btn" type="button">🏠 Host New Room</button>
           <div style="display:flex; gap:6px; align-items:center; justify-content:center; width:100%; max-width:320px;">
             <input class="score-input" id="mp-code-input" type="text" maxlength="4" placeholder="4-digit code" style="text-align:center; letter-spacing:3px; font-size:15px;" inputmode="numeric" />
@@ -1812,6 +1819,15 @@
         state.hitstop = 0.045;
         SFX.bonk();
         if (mp.active && mp.role === 'client' && mp.hostConn && mp.hostConn.open) { try { mp.hostConn.send({ t: 'bonk', x: player.x, y: player.y }); } catch (e) {} }
+        if (mp.active && mp.gameMode === 'pvp' && mp.pvpOpen) {
+          Object.values(mp.peers).forEach(tp => {
+            if (tp.id === mp.myId) return;
+            if (Math.hypot(tp.x - player.x, tp.y - player.y) <= radius + 24) {
+              if (mp.role === 'host') mpBroadcast({ t: 'pvp_dmg', target: tp.id, dmg: 20 });
+              else if (mp.hostConn && mp.hostConn.open) { try { mp.hostConn.send({ t: 'pvp_hit', target: tp.id, dmg: 20 }); } catch (e) {} }
+            }
+          });
+        }
 
         shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: radius, life: 0.36, maxLife: 0.36, color: '#00c853', text: 'MEGABONK!' });
         spawnBurst(player.x, player.y, '#69f0ae', 18, 210);
@@ -2335,8 +2351,9 @@
         const il = Math.hypot(ix, iy);
         if (il > 1) { ix /= il; iy /= il; }
 
+        const evSpeedMult = activeEvent ? (activeEvent.id === 'rush' ? 1.35 : (activeEvent.id === 'spill' ? 0.68 : 1)) : 1;
         const dashMult = player.dashTimer > 0 ? 2.7 : 1;
-        const spd = player.speed * player.speedMult * dashMult;
+        const spd = player.speed * player.speedMult * dashMult * evSpeedMult;
         if (il > 0.05) {
           player.vx = ix * spd; player.vy = iy * spd;
           player.walkPhase += dt * 14;
@@ -2355,6 +2372,12 @@
         player.x = Math.max(player.r + 24, Math.min(WORLD_W - player.r - 24, player.x + player.vx * dt));
         player.y = Math.max(player.r + 24, Math.min(WORLD_H - player.r - 24, player.y + player.vy * dt));
         if (player.z < 28) resolveObstacles(player);
+        // PvP 30-second corner barrier clamp!
+        if (mp.active && mp.gameMode === 'pvp' && !mp.pvpOpen) {
+          const c = PVP_CORNERS[mp.myCorner || 0];
+          player.x = Math.max(c.qx[0] + player.r, Math.min(c.qx[1] - player.r, player.x));
+          player.y = Math.max(c.qy[0] + player.r, Math.min(c.qy[1] - player.r, player.y));
+        }
 
         // Jump & Megabonk Slam
         if (player.z > 0 || player.vz > 0) {
@@ -2422,6 +2445,35 @@
         }
 
         // (Brando is now Boss 4/5 in the main progression before the Mystery Final Boss!)
+
+        // PvP 30-Second Countdown & Random Specsavers Events
+        const pvpPill = document.getElementById('pvp-pill');
+        if (mp.active && mp.gameMode === 'pvp') {
+          if (!mp.pvpOpen) {
+            mp.pvpTimer -= dt;
+            if (pvpPill) { pvpPill.style.display = 'inline-block'; pvpPill.textContent = `🔒 PVP OPENS IN ${Math.max(0, Math.ceil(mp.pvpTimer))}s`; }
+            if (mp.pvpTimer <= 0) {
+              mp.pvpOpen = true;
+              showBossBanner('⚔️ BARRIERS DROPPED!', 'FIGHT FOR SPECSAVERS SUPREMACY!');
+              SFX.boss();
+              if (pvpPill) pvpPill.textContent = '⚔️ PVP LIVE — ATTACK RIVALS!';
+            }
+          }
+        } else if (pvpPill) { pvpPill.style.display = 'none'; }
+
+        if (activeEvent) {
+          activeEvent.left -= dt;
+          if (activeEvent.left <= 0) {
+            activeEvent = null;
+            const ep = document.getElementById('event-pill');
+            if (ep) ep.style.display = 'none';
+          }
+        }
+        eventTimer -= dt;
+        if (eventTimer <= 0 && (!mp.active || mp.role === 'host')) {
+          eventTimer = 26 + Math.random() * 12;
+          triggerRandomEvent();
+        }
 
         // Zaylie Merchant
         if (state.zaylie.active) {
@@ -3281,6 +3333,21 @@
           ctx.restore();
         }
 
+        // PvP 30-second Quadrant Barrier Walls
+        if (mp.active && mp.gameMode === 'pvp' && !mp.pvpOpen) {
+          ctx.save();
+          ctx.strokeStyle = '#ff1744';
+          ctx.lineWidth = 8;
+          ctx.setLineDash([20, 14]);
+          ctx.globalAlpha = 0.72 + Math.sin(state.time * 8) * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(WORLD_W / 2, 0); ctx.lineTo(WORLD_W / 2, WORLD_H);
+          ctx.moveTo(0, WORLD_H / 2); ctx.lineTo(WORLD_W, WORLD_H / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
         // Specsavers Store Obstacles
         for (const ob of obstacles) drawObstacle(ob);
 
@@ -3597,8 +3664,58 @@
       // MULTIPLAYER (PeerJS WebRTC P2P)
       // ============================
       const MP_COLORS = ['#006837', '#1e88e5', '#fb8c00', '#8e24aa'];
+      // Random Specsavers-themed Store Events!
+      const SS_EVENTS = [
+        { id: '2for1', name: '🎉 2-FOR-1 FRAME SALE!', desc: '2× Coins & XP for 12s!', dur: 12 },
+        { id: 'airpuff', name: '💨 AIR-PUFF TEST!', desc: 'Blast of eye-exam air knocks everyone back!', dur: 2 },
+        { id: 'rush', name: '👓 BLACK FRIDAY RUSH!', desc: '+35% move speed for everyone (10s)!', dur: 10 },
+        { id: 'coffee', name: '☕ STAFF COFFEE RUN!', desc: 'Free espresso: +25 HP healed!', dur: 2 },
+        { id: 'hicaps', name: '💳 HICAPS DOWN!', desc: '"EFTPOS only!" Bonus coins on every hit (12s)!', dur: 12 },
+        { id: 'spill', name: '🧹 WET FLOOR SPILL!', desc: 'Slippery showroom slows movement (10s)!', dur: 10 },
+        { id: 'karen_call', name: '🔊 "I WANT A MANAGER!"', desc: 'A pack of Refund Karens stormed in!', dur: 3 },
+        { id: 'ultraclear', name: '✨ FREE ULTRACLEAR!', desc: '+35% weapon & bonk damage (10s)!', dur: 10 }
+      ];
+      let activeEvent = null;
+      let eventTimer = 24;
+
+      function triggerRandomEvent(forcedId = null) {
+        const ev = forcedId ? SS_EVENTS.find(e => e.id === forcedId) : SS_EVENTS[Math.floor(Math.random() * SS_EVENTS.length)];
+        if (!ev) return;
+        activeEvent = { ...ev, left: ev.dur };
+        const pill = document.getElementById('event-pill');
+        if (pill) { pill.textContent = `${ev.name} ${ev.desc}`; pill.style.display = 'inline-block'; }
+        showToast(`${ev.name} ${ev.desc}`);
+        playTone(620, 0.12, 'triangle', 0.08, 880);
+        if (ev.id === 'airpuff') {
+          shockwaves.push({ x: WORLD_W / 2, y: WORLD_H / 2, r: 20, maxR: 720, life: 0.45, maxLife: 0.45, color: '#29b6f6', text: 'PUFF!' });
+          const ang = Math.atan2(player.y - WORLD_H / 2, player.x - WORLD_W / 2);
+          player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + Math.cos(ang) * 95));
+          player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + Math.sin(ang) * 95));
+          enemies.forEach(en => {
+            const ea = Math.atan2(en.y - WORLD_H / 2, en.x - WORLD_W / 2);
+            en.kx += Math.cos(ea) * 280; en.ky += Math.sin(ea) * 280;
+          });
+        } else if (ev.id === 'coffee') {
+          healPlayer(25);
+        } else if (ev.id === 'karen_call' && (!mp.active || mp.role === 'host')) {
+          for (let i = 0; i < 4; i++) spawnEnemy('karen');
+        }
+        if (mp.active && mp.role === 'host') mpBroadcast({ t: 'event', id: ev.id });
+      }
+
+      const PVP_CORNERS = [
+        { x: 240, y: 210, qx: [30, WORLD_W/2 - 18], qy: [30, WORLD_H/2 - 18] },
+        { x: WORLD_W - 240, y: 210, qx: [WORLD_W/2 + 18, WORLD_W - 30], qy: [30, WORLD_H/2 - 18] },
+        { x: 240, y: WORLD_H - 210, qx: [30, WORLD_W/2 - 18], qy: [WORLD_H/2 + 18, WORLD_H - 30] },
+        { x: WORLD_W - 240, y: WORLD_H - 210, qx: [WORLD_W/2 + 18, WORLD_W - 30], qy: [WORLD_H/2 + 18, WORLD_H - 30] }
+      ];
+
       const mp = {
         active: false,
+        gameMode: 'coop', // 'coop' | 'pvp'
+        pvpTimer: 30,
+        pvpOpen: false,
+        myCorner: 0,
         role: null, // 'host' | 'client'
         code: '',
         peer: null,
@@ -3772,15 +3889,24 @@
           mpBroadcast({ t: 'lobby', peers: mp.peers });
         } else if (msg.t === 'pstate' && mp.peers[pid]) {
           Object.assign(mp.peers[pid], { x: msg.x, y: msg.y, z: msg.z, facing: msg.facing });
+        } else if (msg.t === 'pvp_hit' && state.mode === 'playing' && mp.gameMode === 'pvp' && mp.pvpOpen) {
+          if (msg.target === 'host') {
+            damagePlayer(msg.dmg || 16);
+          } else {
+            mpBroadcast({ t: 'pvp_dmg', target: msg.target, dmg: msg.dmg || 16 });
+          }
         } else if (msg.t === 'bonk' && state.mode === 'playing') {
-          // Teammate Megabonk slam deals real damage on Host!
           const radius = 135;
-          shockwaves.push({ x: msg.x, y: msg.y, r: 10, maxR: radius, life: 0.34, maxLife: 0.34, color: '#42a5f5', text: 'CO-OP BONK!' });
+          const isPvp = mp.gameMode === 'pvp';
+          shockwaves.push({ x: msg.x, y: msg.y, r: 10, maxR: radius, life: 0.34, maxLife: 0.34, color: isPvp ? '#e53935' : '#42a5f5', text: isPvp ? 'PVP BONK!' : 'CO-OP BONK!' });
           for (let i = enemies.length - 1; i >= 0; i--) {
             const en = enemies[i];
             if (Math.hypot(en.x - msg.x, en.y - msg.y) <= radius + en.r) {
               damageEnemy(en, 65 + player.level * 12, Math.random() < 0.25, true);
             }
+          }
+          if (isPvp && mp.pvpOpen && Math.hypot(player.x - msg.x, player.y - msg.y) <= radius + player.r) {
+            damagePlayer(18);
           }
         }
       }
@@ -3790,10 +3916,25 @@
         if (msg.t === 'lobby') {
           mp.peers = msg.peers || {};
           mpRenderLobby();
+        } else if (msg.t === 'event') {
+          triggerRandomEvent(msg.id);
+        } else if (msg.t === 'pvp_dmg') {
+          if (msg.target === mp.myId && state.mode === 'playing') damagePlayer(msg.dmg || 16);
         } else if (msg.t === 'start') {
           unlockAudio(); startBGM();
+          mp.gameMode = msg.mode || 'coop';
+          mp.pvpTimer = 30;
+          mp.pvpOpen = false;
+          const ids = Object.keys(mp.peers);
+          mp.myCorner = Math.max(0, ids.indexOf(mp.myId)) % 4;
           resetGame(true);
-          showToast('👥 Co-op Shift started!');
+          if (mp.gameMode === 'pvp') {
+            const c = PVP_CORNERS[mp.myCorner];
+            player.x = c.x; player.y = c.y;
+            showToast('⚔️ PvP Mode! Farm your corner for 30s!');
+          } else {
+            showToast('👥 Co-op Shift started!');
+          }
         } else if (msg.t === 'snap') {
           if (msg.peers) mp.peers = msg.peers;
           if (Array.isArray(msg.enemies)) mp.remoteEnemies = msg.enemies;
@@ -3819,6 +3960,18 @@
       document.getElementById('close-mp-btn').addEventListener('click', () => {
         document.getElementById('mp-modal').classList.remove('active');
       });
+      document.getElementById('mp-mode-coop').addEventListener('click', () => {
+        mp.gameMode = 'coop';
+        document.getElementById('mp-mode-coop').style.borderColor = '#006837';
+        document.getElementById('mp-mode-pvp').style.background = 'rgba(229,57,53,0.14)';
+        document.getElementById('mp-mode-desc').textContent = 'Co-op: Team up against all 5 bosses!';
+      });
+      document.getElementById('mp-mode-pvp').addEventListener('click', () => {
+        mp.gameMode = 'pvp';
+        document.getElementById('mp-mode-pvp').style.background = '#e53935';
+        document.getElementById('mp-mode-pvp').style.color = '#fff';
+        document.getElementById('mp-mode-desc').textContent = 'PvP Arena: 30s solo corner farm, then barriers drop!';
+      });
       document.getElementById('mp-host-btn').addEventListener('click', mpHostRoom);
       document.getElementById('mp-join-btn').addEventListener('click', mpJoinRoom);
       document.getElementById('mp-copy-btn').addEventListener('click', () => {
@@ -3828,9 +3981,18 @@
       document.getElementById('mp-start-game-btn').addEventListener('click', () => {
         if (mp.role !== 'host') return;
         unlockAudio(); startBGM();
-        mpBroadcast({ t: 'start' });
+        mp.pvpTimer = 30;
+        mp.pvpOpen = false;
+        mp.myCorner = 0;
+        mpBroadcast({ t: 'start', mode: mp.gameMode });
         resetGame(true);
-        showToast('👥 Co-op Shift started!');
+        if (mp.gameMode === 'pvp') {
+          const c = PVP_CORNERS[0];
+          player.x = c.x; player.y = c.y;
+          showToast('⚔️ PvP Mode! Farm your corner for 30s!');
+        } else {
+          showToast('👥 Co-op Shift started!');
+        }
       });
 
       let lastTs = 0, rafId = null;
