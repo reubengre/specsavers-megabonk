@@ -1009,7 +1009,9 @@
             <button class="primary-btn small" id="mp-mode-pvp" type="button" style="background:rgba(229,57,53,0.14); color:#b71c1c; border-color:#e53935;">⚔️ PVP ARENA</button>
           </div>
           <div id="mp-mode-desc" style="font-size:11px; color:#355844; font-weight:700;">Co-op: Team up against all 5 bosses!</div>
-          <button class="primary-btn green" id="mp-host-btn" type="button">🏠 Host New Room</button>
+          <button class="primary-btn" id="mp-open-btn" type="button" style="background:linear-gradient(135deg,#006837,#00894a); color:#fff;">⚡ Join Open Room (No PIN)</button>
+          <button class="primary-btn small green" id="mp-reconnect-btn" type="button" style="display:none;">🔁 Reconnect Last Room</button>
+          <button class="primary-btn green" id="mp-host-btn" type="button">🏠 Host Private Room (PIN)</button>
           <div style="display:flex; gap:6px; align-items:center; justify-content:center; width:100%; max-width:320px;">
             <input class="score-input" id="mp-code-input" type="text" maxlength="4" placeholder="4-digit code" style="text-align:center; letter-spacing:3px; font-size:15px;" inputmode="numeric" />
             <button class="primary-btn small" id="mp-join-btn" type="button">Join</button>
@@ -1024,7 +1026,7 @@
           </div>
           <div id="mp-player-list" style="text-align:left; background:#fff; border:2px solid #c8e6c9; border-radius:12px; padding:8px; margin-bottom:10px; font-size:12px; font-weight:700;"></div>
           <button class="primary-btn" id="mp-start-game-btn" type="button" style="display:none;">▶ START CO-OP SHIFT</button>
-          <div style="font-size:11px; color:#006837; font-weight:700; margin-bottom:6px;">Bosses scale automatically: +80% HP & +15% DMG per extra player.</div>
+          <div id="mp-scale-note" style="font-size:11px; color:#006837; font-weight:700; margin-bottom:6px;">Bosses scale automatically: +80% HP & +15% DMG per extra player.</div>
           <div id="mp-waiting-msg" style="font-size:12px; color:#4f6f5b; font-weight:700;">Waiting for host to start the shift...</div>
         </div>
         <div id="mp-status" style="font-size:11px; font-weight:700; color:#b71c1c; margin-top:8px; min-height:16px;"></div>
@@ -1073,7 +1075,16 @@
       }
       window.addEventListener('resize', resize);
       window.addEventListener('orientationchange', () => setTimeout(resize, 120));
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof mp !== 'undefined' && mp.peer && mp.peer.disconnected && !mp.peer.destroyed) { try { mp.peer.reconnect(); } catch (e) {} } });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || typeof mp === 'undefined' || !mp.code) return;
+        if (mp.peer && mp.peer.disconnected && !mp.peer.destroyed) {
+          try { mp.peer.reconnect(); } catch (e) {}
+        } else if (mp.role === 'client' && (!mp.hostConn || !mp.hostConn.open)) {
+          mpJoinRoom(mp.code);
+        } else if (mp.role === 'host' && (!mp.peer || mp.peer.destroyed)) {
+          mpHostRoom(mp.code, mp.code === 'OPEN');
+        }
+      });
       resize();
 
       document.getElementById('ignore-rotate-btn').addEventListener('click', () => {
@@ -3777,16 +3788,26 @@
         });
       }
 
-      function mpHostRoom() {
-        if (typeof Peer === 'undefined') { mpSetStatus('Multiplayer library failed to load (check internet).', true); return; }
-        mpCleanup();
-        mp.myName = (document.getElementById('mp-name-input').value || 'Host').trim().slice(0, 12) || 'Host';
-        try { localStorage.setItem(NAME_KEY, mp.myName); } catch (e) {}
-        mp.code = String(Math.floor(1000 + Math.random() * 9000));
-        mp.role = 'host';
-        mp.myId = 'host';
-        mpSetStatus('Creating room...', false);
-        const peerOpts = {
+      const MP_LAST_ROOM_KEY = 'specsavers_megabonk_last_mp_room';
+      function mpSaveLastRoom(code, role) {
+        try { localStorage.setItem(MP_LAST_ROOM_KEY, JSON.stringify({ code, role })); } catch (e) {}
+      }
+      function mpGetLastRoom() {
+        try { return JSON.parse(localStorage.getItem(MP_LAST_ROOM_KEY) || 'null'); } catch (e) { return null; }
+      }
+      function mpUpdateReconnectBtn() {
+        const btn = document.getElementById('mp-reconnect-btn');
+        if (!btn) return;
+        const last = mpGetLastRoom();
+        if (last && last.code) {
+          btn.style.display = 'inline-flex';
+          btn.textContent = last.code === 'OPEN' ? '🔁 Reconnect Open Room' : `🔁 Reconnect Room ${last.code}`;
+        } else {
+          btn.style.display = 'none';
+        }
+      }
+      function mpOpenPeerOpts() {
+        return {
           host: '0.peerjs.com',
           port: 443,
           secure: true,
@@ -3801,18 +3822,33 @@
             ]
           }
         };
-        mp.peer = new Peer('specbonk-mp-' + mp.code, peerOpts);
+      }
+      function mpEnterOpenRoom() {
+        mpHostRoom('OPEN', true);
+      }
+
+      function mpHostRoom(customCode, autoJoinIfTaken = false) {
+        if (typeof Peer === 'undefined') { mpSetStatus('Multiplayer library failed to load (check internet).', true); return; }
+        mpCleanup();
+        mp.myName = (document.getElementById('mp-name-input').value || 'Host').trim().slice(0, 12) || 'Host';
+        try { localStorage.setItem(NAME_KEY, mp.myName); } catch (e) {}
+        mp.code = customCode || String(Math.floor(1000 + Math.random() * 9000));
+        mp.role = 'host';
+        mp.myId = 'host';
+        mpSetStatus(mp.code === 'OPEN' ? 'Opening shared room (no PIN)...' : `Creating room ${mp.code}...`, false);
+        mp.peer = new Peer('specbonk-mp-' + mp.code, mpOpenPeerOpts());
         mp.peer.on('disconnected', () => {
           mpSetStatus('🟡 Reconnecting room ' + mp.code + '...', false);
           try { if (mp.peer && !mp.peer.destroyed) mp.peer.reconnect(); } catch (e) {}
         });
         mp.peer.on('open', () => {
           mp.active = true;
+          mpSaveLastRoom(mp.code, 'host');
           mp.peers['host'] = { id: 'host', name: mp.myName, color: MP_COLORS[0], x: 825, y: 405, z: 0, facing: 1, hp: 100, maxHp: 100 };
           document.getElementById('mp-home-panel').style.display = 'none';
           document.getElementById('mp-lobby-panel').style.display = 'block';
           document.getElementById('mp-room-code').textContent = mp.code;
-          mpSetStatus('🟢 Room ' + mp.code + ' LIVE — keep this tab open while friends join!', false);
+          mpSetStatus(mp.code === 'OPEN' ? '🟢 Open Room LIVE — friends tap Join Open Room (No PIN)!' : '🟢 Room ' + mp.code + ' LIVE — keep this tab open while friends join!', false);
           mpRenderLobby();
         });
         mp.peer.on('connection', conn => {
@@ -3828,73 +3864,70 @@
         });
         mp.peer.on('error', err => {
           if (err && err.type === 'unavailable-id') {
-            mpHostRoom();
+            if (autoJoinIfTaken || customCode === 'OPEN') {
+              mpJoinRoom(mp.code);
+            } else if (!customCode) {
+              mpHostRoom();
+            } else {
+              mpJoinRoom(customCode);
+            }
             return;
           }
           mpSetStatus('🔴 Host error (' + (err.type || 'network') + ') — check internet or disable ad-blocker for 0.peerjs.com.', true);
         });
       }
 
-      function mpJoinRoom() {
+      function mpJoinRoom(customCode) {
         if (typeof Peer === 'undefined') { mpSetStatus('Multiplayer library failed to load (check internet).', true); return; }
-        const code = (document.getElementById('mp-code-input').value || '').replace(/\D/g, '').slice(0, 4);
-        if (code.length !== 4) { mpSetStatus('Enter the 4-digit room code.', true); return; }
+        const raw = typeof customCode === 'string' ? customCode : (document.getElementById('mp-code-input').value || '');
+        const code = raw.toUpperCase() === 'OPEN' ? 'OPEN' : raw.replace(/\D/g, '').slice(0, 4);
+        if (code !== 'OPEN' && code.length !== 4) { mpSetStatus('Enter the 4-digit room code (or tap Join Open Room).', true); return; }
         mpCleanup();
         mp.myName = (document.getElementById('mp-name-input').value || 'Player').trim().slice(0, 12) || 'Player';
         try { localStorage.setItem(NAME_KEY, mp.myName); } catch (e) {}
         mp.code = code;
         mp.role = 'client';
-        mpSetStatus('Joining room ' + code + '...', false);
-        const peerOpts = {
-          host: '0.peerjs.com',
-          port: 443,
-          secure: true,
-          path: '/',
-          pingInterval: 5000,
-          debug: 1,
-          config: {
-            iceServers: [
-              { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' },
-              { urls: 'stun:stun.cloudflare.com:3478' }
-            ]
-          }
-        };
+        mpSetStatus(code === 'OPEN' ? 'Joining open room...' : 'Joining room ' + code + '...', false);
         let joinAttempts = 0;
-        mp.peer = new Peer(peerOpts);
+        mp.peer = new Peer(mpOpenPeerOpts());
         mp.peer.on('disconnected', () => {
           try { if (mp.peer && !mp.peer.destroyed) mp.peer.reconnect(); } catch (e) {}
         });
         function attemptConnect() {
           joinAttempts++;
-          if (joinAttempts > 1) mpSetStatus(`Retrying room ${code} (${joinAttempts}/3)...`, false);
+          if (joinAttempts > 1) mpSetStatus(`Retrying room ${code} (${joinAttempts}/4)...`, false);
           const conn = mp.peer.connect('specbonk-mp-' + code, { reliable: true, serialization: 'json' });
           mp.hostConn = conn;
           let opened = false;
           const failTimer = setTimeout(() => {
             if (!opened) {
               try { conn.close(); } catch (e) {}
-              if (joinAttempts < 3) attemptConnect();
-              else mpSetStatus('Could not reach host — ask host to keep the tab open & tap Host again if needed.', true);
+              if (joinAttempts < 4) attemptConnect();
+              else if (code === 'OPEN') mpHostRoom('OPEN', false);
+              else mpSetStatus('Could not reach host — tap Reconnect or ask host to return to the tab.', true);
             }
-          }, 5000);
+          }, 4500);
           conn.on('open', () => {
             opened = true;
             clearTimeout(failTimer);
             mp.active = true;
+            mpSaveLastRoom(code, 'client');
             document.getElementById('mp-home-panel').style.display = 'none';
             document.getElementById('mp-lobby-panel').style.display = 'block';
             document.getElementById('mp-room-code').textContent = code;
-            mpSetStatus('Connected to room ' + code + '!', false);
+            mpSetStatus('🟢 Connected to room ' + code + '!', false);
             conn.send({ t: 'join', name: mp.myName });
           });
           conn.on('data', data => mpHandleClientMsg(data));
           conn.on('close', () => {
-            if (opened) mpSetStatus('Host disconnected.', true);
+            if (opened) {
+              mpSetStatus('🟡 Connection dropped — reconnecting to ' + code + '...', false);
+              setTimeout(() => { if (mp.role === 'client' && mp.code === code) mpJoinRoom(code); }, 1500);
+            }
           });
           conn.on('error', () => {
             clearTimeout(failTimer);
-            if (!opened && joinAttempts < 3) setTimeout(attemptConnect, 700);
+            if (!opened && joinAttempts < 4) setTimeout(attemptConnect, 700);
             else mpSetStatus('Could not reach host.', true);
           });
         }
@@ -3903,14 +3936,18 @@
           attemptConnect();
         });
         mp.peer.on('error', err => {
-          if (err && err.type === 'peer-unavailable' && joinAttempts < 3) {
+          if (err && err.type === 'peer-unavailable' && joinAttempts < 4) {
             setTimeout(attemptConnect, 800);
             return;
           }
           if (err && err.type === 'peer-unavailable') {
-            mpSetStatus('🔴 Room ' + code + ' not found on server. Ask the host to tap Host New Room and wait for 🟢 Room LIVE.', true);
+            if (code === 'OPEN') {
+              mpHostRoom('OPEN', false);
+            } else {
+              mpSetStatus('🔴 Room ' + code + ' is not currently open. Tap Host Private Room or Join Open Room.', true);
+            }
           } else {
-            mpSetStatus('🔴 Join error (' + (err.type || err.message) + ') — check the 4-digit code.', true);
+            mpSetStatus('🔴 Join error (' + (err.type || err.message) + ') — check the room code.', true);
           }
         });
       }
@@ -4004,6 +4041,7 @@
         try { document.getElementById('mp-name-input').value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
         document.getElementById('mp-home-panel').style.display = mp.active ? 'none' : 'flex';
         document.getElementById('mp-lobby-panel').style.display = mp.active ? 'block' : 'none';
+        mpUpdateReconnectBtn();
         mpSetStatus('');
         document.getElementById('mp-modal').classList.add('active');
       });
@@ -4014,16 +4052,29 @@
         mp.gameMode = 'coop';
         document.getElementById('mp-mode-coop').style.borderColor = '#006837';
         document.getElementById('mp-mode-pvp').style.background = 'rgba(229,57,53,0.14)';
+        document.getElementById('mp-mode-pvp').style.color = '#b71c1c';
         document.getElementById('mp-mode-desc').textContent = 'Co-op: Team up against all 5 bosses!';
+        document.getElementById('mp-start-game-btn').textContent = '▶ START CO-OP SHIFT';
+        document.getElementById('mp-scale-note').textContent = 'Bosses scale automatically: +80% HP & +15% DMG per extra player.';
       });
       document.getElementById('mp-mode-pvp').addEventListener('click', () => {
         mp.gameMode = 'pvp';
         document.getElementById('mp-mode-pvp').style.background = '#e53935';
         document.getElementById('mp-mode-pvp').style.color = '#fff';
-        document.getElementById('mp-mode-desc').textContent = 'PvP Arena: 30s solo corner farm, then barriers drop!';
+        document.getElementById('mp-mode-desc').textContent = 'PvP Arena: 30s solo corner farm, then barriers drop! No bosses.';
+        document.getElementById('mp-start-game-btn').textContent = '⚔️ START PVP ARENA';
+        document.getElementById('mp-scale-note').textContent = 'PvP Arena: No bosses — 30s farm phase, then random Specsavers events!';
       });
-      document.getElementById('mp-host-btn').addEventListener('click', mpHostRoom);
-      document.getElementById('mp-join-btn').addEventListener('click', mpJoinRoom);
+      document.getElementById('mp-open-btn').addEventListener('click', mpEnterOpenRoom);
+      document.getElementById('mp-reconnect-btn').addEventListener('click', () => {
+        const last = mpGetLastRoom();
+        if (!last || !last.code) return;
+        if (last.code === 'OPEN') mpEnterOpenRoom();
+        else if (last.role === 'host') mpHostRoom(last.code, true);
+        else mpJoinRoom(last.code);
+      });
+      document.getElementById('mp-host-btn').addEventListener('click', () => mpHostRoom());
+      document.getElementById('mp-join-btn').addEventListener('click', () => mpJoinRoom());
       document.getElementById('mp-newcode-btn').addEventListener('click', () => {
         mpCleanup();
         document.getElementById('mp-home-panel').style.display = 'flex';
