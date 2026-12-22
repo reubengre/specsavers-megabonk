@@ -1065,6 +1065,7 @@
       }
       window.addEventListener('resize', resize);
       window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof mp !== 'undefined' && mp.peer && mp.peer.disconnected && !mp.peer.destroyed) { try { mp.peer.reconnect(); } catch (e) {} } });
       resize();
 
       document.getElementById('ignore-rotate-btn').addEventListener('click', () => {
@@ -3652,7 +3653,21 @@
         mp.role = 'host';
         mp.myId = 'host';
         mpSetStatus('Creating room...', false);
-        mp.peer = new Peer('specbonk-mp-' + mp.code);
+        const peerOpts = {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:stun2.l.google.com:19302' },
+              { urls: 'stun:stun.cloudflare.com:3478' }
+            ]
+          }
+        };
+        mp.peer = new Peer('specbonk-mp-' + mp.code, peerOpts);
+        mp.peer.on('disconnected', () => {
+          try { if (mp.peer && !mp.peer.destroyed) mp.peer.reconnect(); } catch (e) {}
+        });
         mp.peer.on('open', () => {
           mp.active = true;
           mp.peers['host'] = { id: 'host', name: mp.myName, color: MP_COLORS[0], x: 825, y: 405, z: 0, facing: 1, hp: 100, maxHp: 100 };
@@ -3686,12 +3701,38 @@
         mp.code = code;
         mp.role = 'client';
         mpSetStatus('Joining room ' + code + '...', false);
-        mp.peer = new Peer();
-        mp.peer.on('open', id => {
-          mp.myId = id;
-          const conn = mp.peer.connect('specbonk-mp-' + code, { reliable: true });
+        const peerOpts = {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:stun2.l.google.com:19302' },
+              { urls: 'stun:stun.cloudflare.com:3478' }
+            ]
+          }
+        };
+        let joinAttempts = 0;
+        mp.peer = new Peer(peerOpts);
+        mp.peer.on('disconnected', () => {
+          try { if (mp.peer && !mp.peer.destroyed) mp.peer.reconnect(); } catch (e) {}
+        });
+        function attemptConnect() {
+          joinAttempts++;
+          if (joinAttempts > 1) mpSetStatus(`Retrying room ${code} (${joinAttempts}/3)...`, false);
+          const conn = mp.peer.connect('specbonk-mp-' + code, { reliable: true, serialization: 'json' });
           mp.hostConn = conn;
+          let opened = false;
+          const failTimer = setTimeout(() => {
+            if (!opened) {
+              try { conn.close(); } catch (e) {}
+              if (joinAttempts < 3) attemptConnect();
+              else mpSetStatus('Could not reach host — ask host to keep the tab open & tap Host again if needed.', true);
+            }
+          }, 5000);
           conn.on('open', () => {
+            opened = true;
+            clearTimeout(failTimer);
             mp.active = true;
             document.getElementById('mp-home-panel').style.display = 'none';
             document.getElementById('mp-lobby-panel').style.display = 'block';
@@ -3700,10 +3741,26 @@
             conn.send({ t: 'join', name: mp.myName });
           });
           conn.on('data', data => mpHandleClientMsg(data));
-          conn.on('close', () => { mpSetStatus('Host disconnected.', true); });
-          conn.on('error', () => mpSetStatus('Could not reach host.', true));
+          conn.on('close', () => {
+            if (opened) mpSetStatus('Host disconnected.', true);
+          });
+          conn.on('error', () => {
+            clearTimeout(failTimer);
+            if (!opened && joinAttempts < 3) setTimeout(attemptConnect, 700);
+            else mpSetStatus('Could not reach host.', true);
+          });
+        }
+        mp.peer.on('open', id => {
+          mp.myId = id;
+          attemptConnect();
         });
-        mp.peer.on('error', err => mpSetStatus('Join error: ' + (err.type || err.message), true));
+        mp.peer.on('error', err => {
+          if (err && err.type === 'peer-unavailable' && joinAttempts < 3) {
+            setTimeout(attemptConnect, 800);
+            return;
+          }
+          mpSetStatus('Join error: ' + (err.type || err.message) + ' — double-check the 4-digit code.', true);
+        });
       }
 
       function mpHandleHostMsg(pid, msg) {
